@@ -9,40 +9,48 @@ This `custom_component` provides enhanced functionality for using Valetudo-enabl
 ## Features
 
 ### 🆕 Firmware Update Entity
+
 Native Home Assistant firmware update support!
+
 - View currently installed Valetudo version.
 - Automatically check for the latest Valetudo releases from GitHub.
 - Trigger firmware updates directly from Home Assistant via Valetudo REST API (with live status & progress percentage feedback).
 
 ### 🆕 MQTT Auto-Discovery
+
 Easier setup with smart discovery!
+
 - Automatically discover Valetudo robots on your network via MQTT.
 - Robust filtering ensures that only Valetudo devices are identified, avoiding false positives with other MQTT devices like OpenWrt.
 
 ### Icons
-<img width="700" src="https://github.com/user-attachments/assets/00131949-896b-45f7-a994-5f8aa664713d" />
+
+<img alt="Logo" width="700" src="https://github.com/user-attachments/assets/00131949-896b-45f7-a994-5f8aa664713d" />
 
 ### 🆕 Room Selection
+
 Select and clean specific rooms directly from Home Assistant.
+
 - Dynamic "Select" entity populated from Valetudo map data.
 - Built-in `valetudo.clean_room` service for easy automation (executed reliably via REST API).
 - Supports multiple iterations per room.
 
 ### 🆕 Advanced Augmentations (Optional)
+
 This integration provides extra sensors and controls for advanced users. **These are disabled by default** to keep your dashboard clean.
+
 - **Consumables**: Native sensors for Main Brush and Filter endurance.
 - **Extended Configuration**: Voice Volume slider and Carpet Boost switch (controlled via Valetudo REST API).
 - **Network Diagnostics**: Separate sensors for Wi-Fi SSID and Signal Strength.
 - **Improved Device Mapping**: Automatically normalizes and adds the robot's MAC address to the device registry for better network integration (e.g., with Fritz!Box or OpenWrt).
 
+<img alt="Logo" width="700" src="https://github.com/user-attachments/assets/a6379c49-4e53-43c0-b914-1f92bcb61f6e" />
 
-<img width="700" src="https://github.com/user-attachments/assets/a6379c49-4e53-43c0-b914-1f92bcb61f6e" />
-
-This can also for example be used together with https://github.com/gjohansson-ST/response_as_sensor
+This can also for example be used together with <https://github.com/gjohansson-ST/response_as_sensor>
 
 As an example, to get a sensor housing the current robot position with that custom_integration, you'd be using a template like this:
 
-```
+```text
 {% set ns = namespace(found=false, data={}) %}
 {% for entity in map_data.get('entities', []) %}
   {% if entity.get('__class') == 'PointMapEntity' and entity.get('type') == 'robot_position' %}
@@ -73,6 +81,7 @@ Also, if you use `response_as_sensor` don't forget to set the `Response variable
 ## Installation
 
 ### Via HACS (Recommended)
+
 [![Downloads (Current release)](https://img.shields.io/github/downloads/FaserF/hass-valetudo/latest/valetudo.zip?label=Downloads%20(Current%20release)&style=for-the-badge)](https://github.com/FaserF/hass-valetudo/releases)
 
 To install this integration using [HACS](https://www.hacs.xyz/):
@@ -89,6 +98,7 @@ To install this integration using [HACS](https://www.hacs.xyz/):
 ### Manual Installation
 
 If you don't want to use HACS, you can install the integration manually:
+
 1.  Download the latest release.
 2.  Unpack the `custom_components/valetudo` folder into your Home Assistant's `custom_components` directory.
 3.  Restart Home Assistant.
@@ -100,4 +110,4 @@ Once installed (via HACS or manually), you need to set up the integration:
 1.  Go to **Settings** -> **Devices & Services**.
 2.  Click **Add Integration** and search for **Valetudo**.
 
-<img width="700" src="https://github.com/user-attachments/assets/8e8936e2-145c-4496-9b2b-4f35f83b0217" />
+<img alt="Logo" width="700" src="https://github.com/user-attachments/assets/8e8936e2-145c-4496-9b2b-4f35f83b0217" />
