@@ -86,7 +86,7 @@ Also, if you use `response_as_sensor` don't forget to set the `Response variable
 
 To install this integration using [HACS](https://www.hacs.xyz/):
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.homeassistant.io/badges/hacs_repository.svg)](https://my.homeassistant.io/redirect/hacs_repository/?repository=https%3A%2F%2Fgithub.com%2FFaserF%2Fhass-valetudo&category=Integration)
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?repository=https%3A%2F%2Fgithub.com%2FFaserF%2Fhass-valetudo&category=Integration)
 
 1.  Open **HACS** in Home Assistant.
 2.  Click on **Integrations**.
