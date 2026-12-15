@@ -43,7 +43,7 @@ class FlowHandler(ConfigFlow, domain=DOMAIN):  # type: ignore
 
         if user_input is not None:
             return self.async_create_entry(
-                title="Augmentations",
+                title="Valetudo Augmentations",
                 data={CONF_ENTRY_TYPE: ENTRY_TYPE_AUGMENTATIONS},
             )
 

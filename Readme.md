@@ -78,6 +78,7 @@ It doesn't have to be JSON. Refer to your local LLM for advice on that.
 
 Also, if you use `response_as_sensor` don't forget to set the `Response variable` to `map_data`. That's easy to miss.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Via HACS (Recommended)
@@ -102,6 +103,7 @@ If you don't want to use HACS, you can install the integration manually:
 1.  Download the latest release.
 2.  Unpack the `custom_components/valetudo` folder into your Home Assistant's `custom_components` directory.
 3.  Restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 
 ### Configuration / Manual Setup
 

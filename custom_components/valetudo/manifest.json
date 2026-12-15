@@ -5,11 +5,18 @@
     "mqtt",
     "http"
   ],
+  "categories": [
+    "appliances_cleaning.cleaning"
+  ],
   "codeowners": [
     "@hypfer",
     "@FaserF"
   ],
   "config_flow": true,
+  "connectivity": [
+    "mqtt",
+    "network"
+  ],
   "documentation": "https://github.com/FaserF/hass-valetudo",
   "integration_type": "hub",
   "iot_class": "local_push",

@@ -1,5 +1,9 @@
 # Hermes Fleet Configuration
 type: ha-integration
+ha_integration:
+  domain: valetudo
+  categories:
+    - appliances_cleaning.cleaning
 profile: full
 openhands:
   enabled: true

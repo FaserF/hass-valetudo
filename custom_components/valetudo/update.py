@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from datetime import timedelta
 from typing import Any
@@ -26,7 +25,8 @@ from .const import (
     VALETUDO_LATEST_RELEASE_API,
     VALETUDO_RELEASES_URL,
 )
-from .device_utils import _resolve_network_identity, iter_devices
+from .device_utils import iter_devices
+from .updater_client import async_run_valetudo_update
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -154,8 +154,13 @@ class ValetudoUpdateEntity(UpdateEntity, RestoreEntity):
 
     _attr_has_entity_name = True
     _attr_name = "Valetudo Firmware"
+    _attr_title = "Valetudo"
     _attr_device_class = UpdateDeviceClass.FIRMWARE
-    _attr_supported_features = UpdateEntityFeature.INSTALL
+    _attr_supported_features = (
+        UpdateEntityFeature.INSTALL
+        | UpdateEntityFeature.PROGRESS
+        | UpdateEntityFeature.RELEASE_NOTES
+    )
     _attr_should_poll = False
     _attr_update_percentage: int | float | None = None
 
@@ -169,8 +174,10 @@ class ValetudoUpdateEntity(UpdateEntity, RestoreEntity):
         }
         self._attr_installed_version = device.sw_version
         self._attr_latest_version: str | None = None
-        self._attr_release_notes = None
+        self._attr_release_summary: str | None = None
+        self._release_notes: str | None = None
         self._attr_release_url = VALETUDO_RELEASES_URL
+        self._attr_in_progress = False
 
     @callback
     def async_update_device(self, device: dr.DeviceEntry) -> None:
@@ -211,7 +218,7 @@ class ValetudoUpdateEntity(UpdateEntity, RestoreEntity):
                     "installed_version"
                 )
             self._attr_latest_version = last_state.attributes.get("latest_version")
-            self._attr_release_notes = last_state.attributes.get("release_notes")
+            self._attr_release_summary = last_state.attributes.get("release_summary")
             _LOGGER.debug(
                 f"Restored state for {self.unique_id}: {self._attr_installed_version} -> {self._attr_latest_version}"
             )
@@ -223,6 +230,12 @@ class ValetudoUpdateEntity(UpdateEntity, RestoreEntity):
         async_call_later(self.hass, 10, _initial_fetch)
 
         self.async_on_remove(async_call_later(self.hass, 3600, _initial_fetch))
+
+    async def async_release_notes(self) -> str | None:
+        """Return the release notes (changelog) from GitHub."""
+        if not self._release_notes:
+            await self.async_update()
+        return self._release_notes
 
     async def async_update(self) -> None:
         """Fetch latest version from GitHub."""
@@ -243,7 +256,19 @@ class ValetudoUpdateEntity(UpdateEntity, RestoreEntity):
                     new_version = data.get("tag_name")
                     if new_version:
                         self._attr_latest_version = new_version
-                        self._attr_release_notes = data.get("body")
+                        body = data.get("body")
+                        self._release_notes = (
+                            body if isinstance(body, str) and body.strip() else None
+                        )
+                        if html_url := data.get("html_url"):
+                            self._attr_release_url = html_url
+                        if self._release_notes:
+                            first_para = self._release_notes.split("\n\n")[0].strip()
+                            self._attr_release_summary = (
+                                first_para[:252] + "..."
+                                if len(first_para) > 255
+                                else first_para
+                            )
                         _LOGGER.debug(
                             f"Successfully fetched Valetudo version: {self._attr_latest_version}"
                         )
@@ -293,384 +318,21 @@ class ValetudoUpdateEntity(UpdateEntity, RestoreEntity):
     async def async_install(
         self, version: str | None, backup: bool, **kwargs: Any
     ) -> None:
-        """Trigger firmware update via Valetudo REST API.
+        """Trigger firmware update via Valetudo REST API."""
 
-        Valetudo's updater is a state machine. We must poll the state between
-        each action because all operations are asynchronous on the robot side.
-
-        State flow:
-          idle/error → [check] → update_available → [download] → downloaded → [apply] → (reboot)
-
-        Each action is only valid in specific states:
-          'check'    : valid from idle, error
-          'download' : valid from update_available
-          'apply'    : valid from downloaded
-
-        The 'busy' flag signals an async operation is in progress.
-        We poll until busy=false before sending the next action.
-        """
-        # ── Valetudo updater state class names ───────────────────────────────
-        S_IDLE = "ValetudoUpdaterIdleState"
-        S_ERROR = "ValetudoUpdaterErrorState"
-        S_AVAILABLE = "ValetudoUpdaterUpdateAvailableState"
-        S_DOWNLOADING = "ValetudoUpdaterDownloadingState"
-        S_DOWNLOADED = "ValetudoUpdaterDownloadedState"
-        S_APPROVAL_PENDING = "ValetudoUpdaterApprovalPendingState"
-        S_APPLY_PENDING = "ValetudoUpdaterApplyPendingState"
-        S_FINALIZATION_PENDING = (
-            "ValetudoUpdaterFinalizationPendingState"  # state right before apply
-        )
-        S_APPLYING = "ValetudoUpdaterApplyingState"
-
-        # ── Timeouts ─────────────────────────────────────────────────────────
-        POLL_INTERVAL = 3  # seconds between state polls
-        TIMEOUT_CHECK = 45  # seconds to wait for 'check' to complete
-        TIMEOUT_DOWNLOAD = (
-            1800  # seconds to wait for download (up to 30 min for slow robot downloads)
-        )
-        TIMEOUT_APPLY = 30  # seconds for apply HTTP request
-
-        # ── Resolve robot IP ─────────────────────────────────────────────────
-        ip, _ = await _resolve_network_identity(self.hass, self._device.id)
-        if not ip:
-            _LOGGER.error(
-                "Valetudo: Cannot trigger update for %s: No IP found. "
-                "Make sure the Wi-Fi sensor is available.",
-                self._device.name,
-            )
-            return
-
-        base_url = f"http://{ip}/api/v2/updater"
-        session = async_get_clientsession(self.hass)
-
-        # ── Helper: GET state ─────────────────────────────────────────────────
-        async def _get_state() -> dict | None:
-            """GET /api/v2/updater/state. Returns parsed JSON or None on error."""
-            try:
-                async with session.get(
-                    f"{base_url}/state",
-                    timeout=aiohttp.ClientTimeout(total=10),
-                ) as resp:
-                    if resp.status == 200:
-                        return await resp.json(content_type=None)
-                    body = await resp.text()
-                    _LOGGER.error(
-                        "Valetudo: Could not read updater state for %s: HTTP %s – %s",
-                        self._device.name,
-                        resp.status,
-                        body,
-                    )
-            except TimeoutError:
-                _LOGGER.warning(
-                    "Valetudo: Timeout reading updater state for %s",
-                    self._device.name,
-                )
-            except aiohttp.ClientError as err:
-                _LOGGER.error("Valetudo: Network error reading updater state: %s", err)
-            except Exception:
-                _LOGGER.exception("Valetudo: Unexpected error reading updater state")
-            return None
-
-        # ── Helper: PUT action ────────────────────────────────────────────────
-        async def _put_action(action: str, req_timeout: int = 30) -> bool:
-            """PUT {action} to the updater endpoint. Returns True on 200/202."""
-            try:
-                async with session.put(
-                    base_url,
-                    json={"action": action},
-                    headers={"Content-Type": "application/json"},
-                    timeout=aiohttp.ClientTimeout(total=req_timeout),
-                ) as resp:
-                    if resp.status in (200, 202):
-                        _LOGGER.info(
-                            "Valetudo: updater action '%s' accepted for %s (HTTP %s)",
-                            action,
-                            self._device.name,
-                            resp.status,
-                        )
-                        return True
-                    body = await resp.text()
-                    _LOGGER.error(
-                        "Valetudo: updater action '%s' failed for %s: HTTP %s – %s",
-                        action,
-                        self._device.name,
-                        resp.status,
-                        body,
-                    )
-                    return False
-            except TimeoutError:
-                _LOGGER.error(
-                    "Valetudo: Timeout sending action '%s' for %s",
-                    action,
-                    self._device.name,
-                )
-            except aiohttp.ClientError as err:
-                _LOGGER.error(
-                    "Valetudo: Network error sending action '%s': %s", action, err
-                )
-            except Exception:
-                _LOGGER.exception(
-                    "Valetudo: Unexpected error sending action '%s'", action
-                )
-            return False
-
-        # ── Helper: poll until target state ───────────────────────────────────
-        async def _poll_until(
-            target_states: set,
-            timeout: int,
-            pct_start: int,
-            pct_end: int,
-        ) -> dict | None:
-            """Poll state until it reaches one of target_states (busy=false), or error.
-
-            Linearly interpolates _attr_update_percentage pct_start → pct_end.
-            Returns the final state dict, or None on timeout / too many network errors.
-            """
-            loop = asyncio.get_event_loop()
-            deadline = loop.time() + timeout
-            max_steps = max(timeout // POLL_INTERVAL, 1)
-            step = 0
-            consecutive_errors = 0
-
-            while True:
-                data = await _get_state()
-
-                if data is None:
-                    # Transient network error — tolerate several in a row
-                    consecutive_errors += 1
-                    if consecutive_errors >= 5:
-                        _LOGGER.error(
-                            "Valetudo: Too many consecutive network errors "
-                            "waiting for state %s — aborting",
-                            target_states,
-                        )
-                        return None
-                    await asyncio.sleep(POLL_INTERVAL)
-                    if loop.time() > deadline:
-                        _LOGGER.error(
-                            "Valetudo: Timed out (%ss) waiting for state %s "
-                            "(network errors)",
-                            timeout,
-                            target_states,
-                        )
-                        return None
-                    continue
-
-                consecutive_errors = 0
-                cls = data.get("__class", "")
-                busy = data.get("busy", False)
-
-                # Animate or report actual progress
-                meta = data.get("metaData") or {}
-                real_progress = meta.get("progress")
-                if isinstance(real_progress, (int, float)):
-                    # Scale real progress (0-100) across the allocated window
-                    pct = int(
-                        pct_start + (real_progress / 100.0) * (pct_end - pct_start)
-                    )
-                    # Reset deadline if download is actively making progress
-                    deadline = loop.time() + timeout
-                else:
-                    fraction = min(step / max_steps, 1.0)
-                    pct = int(pct_start + fraction * (pct_end - pct_start))
-
-                if self._attr_update_percentage != pct:
-                    self._attr_update_percentage = pct
-                    self.async_write_ha_state()
-
-                _LOGGER.debug(
-                    "Valetudo: state=%s busy=%s pct=%s%% (robot_progress=%s)",
-                    cls,
-                    busy,
-                    pct,
-                    real_progress,
-                )
-
-                # Reached a desired state and no longer busy → done
-                if cls in target_states and not busy:
-                    return data
-
-                # Error state reached (always settles to busy=false)
-                if cls == S_ERROR and not busy:
-                    msg = data.get("message", "unknown error")
-                    _LOGGER.error(
-                        "Valetudo: updater entered error state for %s: %s",
-                        self._device.name,
-                        msg,
-                    )
-                    return data  # caller checks __class to decide whether to abort
-
-                # Timeout guard
-                if loop.time() > deadline:
-                    _LOGGER.error(
-                        "Valetudo: Timed out after %ss waiting for %s "
-                        "(current: %s busy=%s)",
-                        timeout,
-                        target_states,
-                        cls,
-                        busy,
-                    )
-                    return None
-
-                step += 1
-                await asyncio.sleep(POLL_INTERVAL)
-
-        # ════════════════════════════════════════════════════════════════════
-        #  Main update flow
-        # ════════════════════════════════════════════════════════════════════
-        initial = await _get_state()
-        if initial is None:
-            _LOGGER.error(
-                "Valetudo: Cannot read updater state for %s — aborting",
-                self._device.name,
-            )
-            return
-
-        cls = initial.get("__class", "")
-        busy = initial.get("busy", False)
-        _LOGGER.info(
-            "Valetudo: Starting update for %s (target: %s) — state: %s  busy: %s",
-            self._device.name,
-            version or "latest",
-            cls,
-            busy,
-        )
-
-        # Signal HA that the update has started
-        self._attr_in_progress = True
-        self._attr_update_percentage = 0
-        self.async_write_ha_state()
-
-        try:
-            # ── Wait for any in-progress operation to settle ──────────────
-            if busy:
-                _LOGGER.info("Valetudo: Updater is busy (%s) — waiting to settle…", cls)
-                settled = await _poll_until(
-                    {S_IDLE, S_ERROR, S_AVAILABLE, S_DOWNLOADED, S_DOWNLOADING},
-                    timeout=TIMEOUT_DOWNLOAD,
-                    pct_start=0,
-                    pct_end=5,
-                )
-                if settled is None:
-                    return
-                cls = settled.get("__class", cls)
-
-            # ── Step 1: Check ─────────────────────────────────────────────
-            if cls in (S_IDLE, S_ERROR):
-                _LOGGER.info("Valetudo: Sending 'check' for %s…", self._device.name)
-                if not await _put_action("check", req_timeout=15):
-                    return
-                # Poll until check completes (fetches release info from GitHub)
-                settled = await _poll_until(
-                    {S_AVAILABLE, S_APPROVAL_PENDING, S_IDLE},
-                    timeout=TIMEOUT_CHECK,
-                    pct_start=5,
-                    pct_end=15,
-                )
-                if settled is None:
-                    return
-                cls = settled.get("__class", cls)
-                if cls not in (S_AVAILABLE, S_APPROVAL_PENDING):
-                    _LOGGER.warning(
-                        "Valetudo: No update available after check for %s "
-                        "(state: %s) — robot is already up to date.",
-                        self._device.name,
-                        cls,
-                    )
-                    return
-
-            self._attr_update_percentage = 15
-            self.async_write_ha_state()
-
-            # ── Step 2: Download ──────────────────────────────────────────
-            if cls in (S_AVAILABLE, S_APPROVAL_PENDING):
-                _LOGGER.info(
-                    "Valetudo: Update available/pending (%s) — sending 'download' for %s…",
-                    cls,
-                    self._device.name,
-                )
-                if not await _put_action("download", req_timeout=15):
-                    return
-                # Poll until download completes and reaches apply-pending/finalization/downloaded state
-                settled = await _poll_until(
-                    {S_APPLY_PENDING, S_FINALIZATION_PENDING, S_DOWNLOADED},
-                    timeout=TIMEOUT_DOWNLOAD,
-                    pct_start=20,
-                    pct_end=85,
-                )
-                if settled is None:
-                    return
-                cls = settled.get("__class", cls)
-                if cls == S_ERROR:
-                    return
-
-            elif cls == S_DOWNLOADING:
-                # Resume polling an already in-progress download
-                _LOGGER.info(
-                    "Valetudo: Download in progress for %s — waiting for completion…",
-                    self._device.name,
-                )
-                settled = await _poll_until(
-                    {S_APPLY_PENDING, S_FINALIZATION_PENDING, S_DOWNLOADED},
-                    timeout=TIMEOUT_DOWNLOAD,
-                    pct_start=20,
-                    pct_end=85,
-                )
-                if settled is None:
-                    return
-                cls = settled.get("__class", cls)
-                if cls == S_ERROR:
-                    return
-
-            self._attr_update_percentage = 85
-            self.async_write_ha_state()
-
-            # ── Step 3: Apply ─────────────────────────────────────────────
-            if cls in (
-                S_APPLY_PENDING,
-                S_FINALIZATION_PENDING,
-                S_DOWNLOADED,
-                S_APPLYING,
-            ):
-                if cls == S_APPLYING:
-                    self._attr_update_percentage = 100
-                    self.async_write_ha_state()
-                    _LOGGER.info(
-                        "Valetudo: %s is already applying the update.",
-                        self._device.name,
-                    )
-                    return
-
-                _LOGGER.info(
-                    "Valetudo: Sending 'apply' for %s (current state: %s)…",
-                    self._device.name,
-                    cls,
-                )
-                success = await _put_action("apply", req_timeout=TIMEOUT_APPLY)
-
-                if not success:
-                    _LOGGER.error(
-                        "Valetudo: 'apply' action was rejected for %s",
-                        self._device.name,
-                    )
-                    return
-
-                # Robot reboots after apply — connection drop is expected.
-                self._attr_update_percentage = 100
+        def _on_progress(pct: int) -> None:
+            if self._attr_update_percentage != pct:
+                self._attr_update_percentage = pct
                 self.async_write_ha_state()
-                _LOGGER.info(
-                    "Valetudo: 'apply' accepted for %s — robot is rebooting into new firmware.",
-                    self._device.name,
-                )
 
-            else:
-                _LOGGER.warning(
-                    "Valetudo: Cannot send 'apply' for %s while in state '%s' — aborting.",
-                    self._device.name,
-                    cls,
-                )
-
-        finally:
-            # Always reset in_progress, regardless of how we exit
-            self._attr_in_progress = False
+        def _on_in_progress(active: bool) -> None:
+            self._attr_in_progress = active
             self.async_write_ha_state()
+
+        await async_run_valetudo_update(
+            self.hass,
+            self._device,
+            version,
+            _on_progress,
+            _on_in_progress,
+        )
