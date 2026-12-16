@@ -171,7 +171,7 @@ class ValetudoSensorManager:
         dev_reg = dr.async_get(self.hass)
         device = dev_reg.async_get(device_id)
 
-        if not device or device.manufacturer != "Valetudo":
+        if not device or getattr(device, "manufacturer", None) != "Valetudo":
             return
 
         ent_reg = er.async_get(self.hass)
