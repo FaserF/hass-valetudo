@@ -9,6 +9,7 @@ from typing import Any
 
 import aiohttp
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -47,12 +48,12 @@ async def async_run_valetudo_update(
     """
     ip, _ = await _resolve_network_identity(hass, device.id)
     if not ip:
-        _LOGGER.error(
-            "Valetudo: Cannot trigger update for %s: No IP found. "
-            "Make sure the Wi-Fi sensor is available.",
-            device.name,
+        msg = (
+            f"Valetudo: Cannot trigger update for {device.name}: No IP or hostname found. "
+            "Make sure the Wi-Fi sensor or configuration URL is available."
         )
-        return
+        _LOGGER.error(msg)
+        raise HomeAssistantError(msg)
 
     base_url = f"http://{ip}/api/v2/updater"
     session = async_get_clientsession(hass)
@@ -196,10 +197,9 @@ async def async_run_valetudo_update(
 
     initial = await _get_state()
     if initial is None:
-        _LOGGER.error(
-            "Valetudo: Cannot read updater state for %s - aborting", device.name
-        )
-        return
+        msg = f"Valetudo: Cannot read updater state for {device.name} (http://{ip}/api/v2/updater/state)"
+        _LOGGER.error(msg)
+        raise HomeAssistantError(msg)
 
     cls = initial.get("__class", "")
     busy = initial.get("busy", False)
@@ -224,13 +224,17 @@ async def async_run_valetudo_update(
                 pct_end=5,
             )
             if settled is None:
-                return
+                raise HomeAssistantError(
+                    f"Valetudo: Timed out waiting for updater to settle for {device.name}"
+                )
             cls = settled.get("__class", cls)
 
         if cls in (S_IDLE, S_ERROR):
             _LOGGER.info("Valetudo: Sending 'check' for %s...", device.name)
             if not await _put_action("check", req_timeout=15):
-                return
+                raise HomeAssistantError(
+                    f"Valetudo: Failed to send 'check' action to {device.name}"
+                )
             settled = await _poll_until(
                 {S_AVAILABLE, S_APPROVAL_PENDING, S_IDLE},
                 timeout=TIMEOUT_CHECK,
@@ -238,8 +242,14 @@ async def async_run_valetudo_update(
                 pct_end=15,
             )
             if settled is None:
-                return
+                raise HomeAssistantError(
+                    f"Valetudo: Update check timed out for {device.name}"
+                )
             cls = settled.get("__class", cls)
+            if cls == S_ERROR:
+                raise HomeAssistantError(
+                    f"Valetudo: Updater error during check for {device.name}: {settled.get('message', 'unknown error')}"
+                )
             if cls not in (S_AVAILABLE, S_APPROVAL_PENDING):
                 _LOGGER.warning(
                     "Valetudo: No update available after check for %s (state: %s).",
@@ -257,15 +267,23 @@ async def async_run_valetudo_update(
                 device.name,
             )
             if not await _put_action("download", req_timeout=15):
-                return
+                raise HomeAssistantError(
+                    f"Valetudo: Failed to start firmware download for {device.name}"
+                )
             settled = await _poll_until(
                 {S_APPLY_PENDING, S_FINALIZATION_PENDING, S_DOWNLOADED},
                 timeout=TIMEOUT_DOWNLOAD,
                 pct_start=20,
                 pct_end=85,
             )
-            if settled is None or settled.get("__class", cls) == S_ERROR:
-                return
+            if settled is None:
+                raise HomeAssistantError(
+                    f"Valetudo: Firmware download timed out for {device.name}"
+                )
+            if settled.get("__class", cls) == S_ERROR:
+                raise HomeAssistantError(
+                    f"Valetudo: Firmware download failed for {device.name}: {settled.get('message', 'unknown error')}"
+                )
             cls = settled.get("__class", cls)
         elif cls == S_DOWNLOADING:
             _LOGGER.info(
@@ -278,8 +296,14 @@ async def async_run_valetudo_update(
                 pct_start=20,
                 pct_end=85,
             )
-            if settled is None or settled.get("__class", cls) == S_ERROR:
-                return
+            if settled is None:
+                raise HomeAssistantError(
+                    f"Valetudo: Firmware download timed out for {device.name}"
+                )
+            if settled.get("__class", cls) == S_ERROR:
+                raise HomeAssistantError(
+                    f"Valetudo: Firmware download failed for {device.name}: {settled.get('message', 'unknown error')}"
+                )
             cls = settled.get("__class", cls)
 
         on_progress(85)
@@ -303,10 +327,9 @@ async def async_run_valetudo_update(
                 cls,
             )
             if not await _put_action("apply", req_timeout=TIMEOUT_APPLY):
-                _LOGGER.error(
-                    "Valetudo: 'apply' action was rejected for %s", device.name
+                raise HomeAssistantError(
+                    f"Valetudo: 'apply' action was rejected for {device.name}"
                 )
-                return
 
             on_progress(100)
             _LOGGER.info(
@@ -314,10 +337,8 @@ async def async_run_valetudo_update(
                 device.name,
             )
         else:
-            _LOGGER.warning(
-                "Valetudo: Cannot send 'apply' for %s while in state '%s' - aborting.",
-                device.name,
-                cls,
+            raise HomeAssistantError(
+                f"Valetudo: Cannot send 'apply' for {device.name} while in state '{cls}'."
             )
     finally:
         on_in_progress(False)

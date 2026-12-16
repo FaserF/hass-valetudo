@@ -1,6 +1,7 @@
 import logging
 import re
 from collections.abc import Callable
+from urllib.parse import urlparse
 
 import aiohttp
 from homeassistant.core import HomeAssistant, callback
@@ -242,6 +243,15 @@ async def _resolve_network_identity(
                 if m:
                     mac = m
                     break
+
+    # Fallback: Resolve host from device configuration_url (e.g. http://valetudo-*.local)
+    if not ip:
+        dev_reg = dr.async_get(hass)
+        device = dev_reg.async_get(device_id)
+        if device and device.configuration_url:
+            parsed = urlparse(device.configuration_url)
+            if parsed.hostname:
+                ip = parsed.hostname
 
     return ip, mac
 

@@ -2,7 +2,6 @@ import logging
 from datetime import timedelta
 from typing import Any
 
-import aiohttp
 from homeassistant.components.update import (
     UpdateDeviceClass,
     UpdateEntity,
@@ -16,16 +15,22 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import (
     async_call_later,
+    async_track_time_interval,
 )
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import (
     CONF_ENTRY_TYPE,
     ENTRY_TYPE_AUGMENTATIONS,
-    VALETUDO_LATEST_RELEASE_API,
     VALETUDO_RELEASES_URL,
 )
 from .device_utils import iter_devices
+from .update_base import (
+    FaserFUpdateEntityMixin,
+    GitHubReleaseCache,
+    async_fetch_github_release,
+    format_fallback_release_notes,
+)
 from .updater_client import async_run_valetudo_update
 
 _LOGGER = logging.getLogger(__name__)
@@ -149,7 +154,7 @@ class ValetudoUpdateManager:
         self.async_add_entities([entity])
 
 
-class ValetudoUpdateEntity(UpdateEntity, RestoreEntity):
+class ValetudoUpdateEntity(FaserFUpdateEntityMixin, UpdateEntity, RestoreEntity):
     """Update entity for Valetudo firmware."""
 
     _attr_has_entity_name = True
@@ -178,6 +183,7 @@ class ValetudoUpdateEntity(UpdateEntity, RestoreEntity):
         self._release_notes: str | None = None
         self._attr_release_url = VALETUDO_RELEASES_URL
         self._attr_in_progress = False
+        self._github_cache = GitHubReleaseCache()
 
     @callback
     def async_update_device(self, device: dr.DeviceEntry) -> None:
@@ -227,67 +233,41 @@ class ValetudoUpdateEntity(UpdateEntity, RestoreEntity):
             await self.async_update()
             self.async_write_ha_state()
 
-        async_call_later(self.hass, 10, _initial_fetch)
-
-        self.async_on_remove(async_call_later(self.hass, 3600, _initial_fetch))
+        self.async_on_remove(async_call_later(self.hass, 10, _initial_fetch))
+        self.async_on_remove(
+            async_track_time_interval(self.hass, _initial_fetch, SCAN_INTERVAL)
+        )
 
     async def async_release_notes(self) -> str | None:
         """Return the release notes (changelog) from GitHub."""
         if not self._release_notes:
             await self.async_update()
-        return self._release_notes
+        return self._release_notes or format_fallback_release_notes(
+            "Valetudo",
+            self._attr_installed_version,
+            self._attr_latest_version,
+            self._attr_release_url,
+        )
 
     async def async_update(self) -> None:
-        """Fetch latest version from GitHub."""
+        """Fetch latest version from GitHub via centralized ETag-cached client."""
         _LOGGER.debug(f"Updating Valetudo version for {self.unique_id}")
-        try:
-            session = async_get_clientsession(self.hass)
-            headers = {
-                "User-Agent": "HomeAssistant-Valetudo-Integration",
-                "Accept": "application/vnd.github.v3+json",
-            }
-            async with session.get(
-                VALETUDO_LATEST_RELEASE_API,
-                headers=headers,
-                timeout=aiohttp.ClientTimeout(total=10),
-            ) as response:
-                if response.status == 200:
-                    data = await response.json()
-                    new_version = data.get("tag_name")
-                    if new_version:
-                        self._attr_latest_version = new_version
-                        body = data.get("body")
-                        self._release_notes = (
-                            body if isinstance(body, str) and body.strip() else None
-                        )
-                        if html_url := data.get("html_url"):
-                            self._attr_release_url = html_url
-                        if self._release_notes:
-                            first_para = self._release_notes.split("\n\n")[0].strip()
-                            self._attr_release_summary = (
-                                first_para[:252] + "..."
-                                if len(first_para) > 255
-                                else first_para
-                            )
-                        _LOGGER.debug(
-                            f"Successfully fetched Valetudo version: {self._attr_latest_version}"
-                        )
-                    else:
-                        _LOGGER.warning("GitHub API returned 200 but no tag_name found")
-                elif response.status == 403:
-                    _LOGGER.info(
-                        "GitHub API rate limit hit (HTTP 403) while fetching Valetudo release info; cached version will be used."
-                    )
-                else:
-                    _LOGGER.warning(
-                        f"Failed to fetch Valetudo version from GitHub: {response.status}"
-                    )
-        except (TimeoutError, aiohttp.ClientError) as err:
-            _LOGGER.warning(
-                f"Could not fetch Valetudo version from GitHub (network/timeout): {err}"
-            )
-        except Exception:
-            _LOGGER.exception("Unexpected error fetching Valetudo version")
+        session = async_get_clientsession(self.hass)
+        cache = await async_fetch_github_release(
+            session,
+            "Hypfer/Valetudo",
+            self._github_cache,
+            ttl_seconds=3500,
+            user_agent="HomeAssistant-Valetudo-Integration",
+        )
+        if cache.latest_version:
+            self._attr_latest_version = cache.latest_version
+        if cache.release_url:
+            self._attr_release_url = cache.release_url
+        if cache.release_notes:
+            self._release_notes = cache.release_notes
+        if cache.release_summary:
+            self._attr_release_summary = cache.release_summary
 
         # Refresh installed version from device registry in case it changed
         dev_reg = dr.async_get(self.hass)
