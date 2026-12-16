@@ -251,7 +251,9 @@ class FaserFUpdateEntityMixin:
 
     def version_is_newer(self, latest_version: str, installed_version: str) -> bool:
         """Return True if latest_version is newer than installed_version."""
-        hint = getattr(self, "has_update", None)
+        # Do NOT read self.has_update here: HA's UpdateEntity.has_update property
+        # calls self.version_is_newer(), which would cause infinite recursion.
+        hint = getattr(self, "_update_available_hint", None)
         return version_is_newer(
             latest_version,
             installed_version,
