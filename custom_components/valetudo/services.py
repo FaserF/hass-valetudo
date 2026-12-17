@@ -39,7 +39,7 @@ async def async_register_extract_map_service(hass: HomeAssistant):
                     f"Device {input_device_id} not found in registry."
                 )
 
-            if target_device.manufacturer != "Valetudo":
+            if getattr(target_device, "manufacturer", None) != "Valetudo":
                 raise ServiceValidationError(
                     f"Device '{target_device.name}' manufacturer is not 'Valetudo'."
                 )

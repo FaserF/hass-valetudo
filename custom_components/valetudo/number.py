@@ -74,7 +74,7 @@ class ValetudoNumberManager:
         if action in ("create", "update") and isinstance(device_id, str):
             dev_reg = dr.async_get(self.hass)
             device = dev_reg.async_get(device_id)
-            if device and device.manufacturer == "Valetudo":
+            if device and getattr(device, "manufacturer", None) == "Valetudo":
                 self._try_add_numbers(device_id)
 
     @callback
@@ -92,13 +92,13 @@ class ValetudoNumberManager:
     def _scan_existing_devices(self):
         dev_reg = dr.async_get(self.hass)
         for device in iter_devices(dev_reg):
-            if device.manufacturer == "Valetudo":
+            if getattr(device, "manufacturer", None) == "Valetudo":
                 self._try_add_numbers(device.id)
 
     def _try_add_numbers(self, device_id: str):
         dev_reg = dr.async_get(self.hass)
         device = dev_reg.async_get(device_id)
-        if not device or device.manufacturer != "Valetudo":
+        if not device or getattr(device, "manufacturer", None) != "Valetudo":
             return
 
         ent_reg = er.async_get(self.hass)

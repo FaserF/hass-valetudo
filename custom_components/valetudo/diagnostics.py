@@ -51,14 +51,14 @@ async def async_get_config_entry_diagnostics(
     # All Valetudo devices
     all_valetudo_devices = []
     for dev in iter_devices(dev_reg):
-        if dev.manufacturer == "Valetudo" or any(
+        if getattr(dev, "manufacturer", None) == "Valetudo" or any(
             ident[0] == DOMAIN for ident in dev.identifiers
         ):
             all_valetudo_devices.append(
                 {
                     "name": dev.name,
                     "id": dev.id,
-                    "manufacturer": dev.manufacturer,
+                    "manufacturer": getattr(dev, "manufacturer", None),
                     "config_entries": list(dev.config_entries),
                     "identifiers": list(dev.identifiers),
                     "connections": list(dev.connections),

@@ -39,7 +39,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ent_reg = er.async_get(hass)
 
             for device in iter_devices(dev_reg):
-                if device.manufacturer != "Valetudo":
+                if getattr(device, "manufacturer", None) != "Valetudo":
                     continue
 
                 entries = er.async_entries_for_device(ent_reg, device.id)
