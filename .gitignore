@@ -7,3 +7,5 @@ config_entry-valetudo-*.json
 __pycache__/
 .venv/
 *.pyc
+node_modules/
+frontend/node_modules/
