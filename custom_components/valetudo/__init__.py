@@ -62,7 +62,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                     hass.data[DOMAIN]["unsubs"][device.id] = unsub
                     entry.async_on_unload(unsub)
 
-        hass.async_create_task(trigger_enrichment())
+        hass.async_create_background_task(
+            trigger_enrichment(), f"{DOMAIN}_enrichment_{entry.entry_id}"
+        )
         async_call_later(hass, 60, trigger_enrichment)
 
     await async_setup_services(hass)
