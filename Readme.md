@@ -1,5 +1,30 @@
-# Valetudo for Home Assistant (Unofficial Fork)
+<!-- readme:header-start -->
+<!-- ha-marketplace:exclude-start -->
+<p align="center">
+  <img src="https://opengraph.githubassets.com/1/FaserF/hass-valetudo" alt="hass-valetudo Banner" width="100%">
+</p>
+<!-- ha-marketplace:exclude-end -->
 
+# hass-valetudo
+
+<!-- ha-marketplace:exclude-start -->
+[![CI](https://github.com/FaserF/hass-valetudo/actions/workflows/ci.yml/badge.svg)](https://github.com/FaserF/hass-valetudo/actions/workflows/ci.yml)
+[![Downloads (Current release)](https://img.shields.io/github/downloads/FaserF/hass-valetudo/latest/valetudo.zip?label=Downloads%20(Current%20release)&style=flat-square)](https://github.com/FaserF/hass-valetudo/releases)
+[![GitHub Release](https://img.shields.io/github/v/release/FaserF/hass-valetudo?style=flat-square)](https://github.com/FaserF/hass-valetudo/releases)
+[![License](https://img.shields.io/github/license/FaserF/hass-valetudo.svg?style=flat-square)](LICENSE)
+[![Home Assistant Marketplace (fka HACS)](https://img.shields.io/badge/HA-Marketplace-blue.svg?style=flat-square)](https://my.home-assistant.io/redirect/marketplace_repository/?repository=FaserF/hass-valetudo&category=integration)
+[![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=valetudo)
+<!-- ha-marketplace:exclude-end -->
+
+## 🧭 Quick Links
+
+| | | | |
+| :--- | :--- | :--- | :--- |
+| [📖 Repository](https://github.com/FaserF/hass-valetudo) | [✨ Features](#-features) | [📦 Installation](#-installation) | [🐛 Issues](https://github.com/FaserF/hass-valetudo/issues) |
+| [🏠 All HA Projects](https://fabiseitz.de/ha) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
+<!-- readme:header-end -->
+
+<!-- readme:custom-start -->
 > [!IMPORTANT]
 > This is an **unofficial fork** of the [official Home Assistant Valetudo integration](https://github.com/Hypfer/hass-valetudo).
 > Since the original repository often does not accept new Pull Requests, this fork was created to implement and maintain additional features for the community. This fork will be updated from the source branch, except the README.
@@ -79,37 +104,53 @@ It doesn't have to be JSON. Refer to your local LLM for advice on that.
 Also, if you use `response_as_sensor` don't forget to set the `Response variable` to `map_data`. That's easy to miss.
 
 <!-- ha-marketplace:exclude-start -->
-## Installation
+<!-- readme:custom-end -->
 
-### Via HACS (Recommended)
+<!-- readme:install-start -->
+<!-- ha-marketplace:exclude-start -->
+## 📦 Installation
 
-[![Downloads (Current release)](https://img.shields.io/github/downloads/FaserF/hass-valetudo/latest/valetudo.zip?label=Downloads%20(Current%20release)&style=for-the-badge)](https://github.com/FaserF/hass-valetudo/releases)
+### Home Assistant Marketplace (fka HACS) (Recommended)
 
-To install this integration using [HACS](https://www.hacs.xyz/):
+1. Open **Home Assistant Marketplace** (or **HACS**) in Home Assistant.
+2. Search for **wt-hass-valetudo** (or add `https://github.com/FaserF/hass-valetudo` as a custom repository).
+3. Download the integration and restart Home Assistant.
+4. Add the integration via **Settings → Devices & Services → Add Integration** (`valetudo`).
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?repository=https%3A%2F%2Fgithub.com%2FFaserF%2Fhass-valetudo&category=Integration)
+> 💡 **Browse all FaserF Home Assistant integrations & add-ons:** [https://fabiseitz.de/ha](https://fabiseitz.de/ha)
 
-1.  Open **HACS** in Home Assistant.
-2.  Click on **Integrations**.
-3.  Click the three dots in the top right corner and select **Custom repositories**.
-4.  Add the following URL: `https://github.com/FaserF/hass-valetudo`
-5.  Select **Integration** as the Category and click **Add**.
-6.  You can now search for and install the "Valetudo" integration.
-
-### Manual Installation
-
-If you don't want to use HACS, you can install the integration manually:
-
-1.  Download the latest release.
-2.  Unpack the `custom_components/valetudo` folder into your Home Assistant's `custom_components` directory.
-3.  Restart Home Assistant.
 <!-- ha-marketplace:exclude-end -->
+<!-- readme:install-end -->
 
-### Configuration / Manual Setup
+<!-- readme:support-start -->
+## ❤️ Support This Project
 
-Once installed (via HACS or manually), you need to set up the integration:
+> I maintain this project in my **free time** — bug hunting, new features, and testing on real hardware. Every donation helps keep open-source projects independent and 100% free.
 
-1.  Go to **Settings** -> **Devices & Services**.
-2.  Click **Add Integration** and search for **Valetudo**.
+<div align="center">
 
-<img alt="Logo" width="700" src="https://github.com/user-attachments/assets/8e8936e2-145c-4496-9b2b-4f35f83b0217" />
+[![GitHub Sponsors](https://img.shields.io/badge/Sponsor%20on-GitHub-%23EA4AAA?style=for-the-badge&logo=github-sponsors&logoColor=white)](https://github.com/sponsors/FaserF)&nbsp;&nbsp;
+[![PayPal](https://img.shields.io/badge/Donate%20via-PayPal-%2300457C?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/FaserF)
+
+</div>
+
+More sponsorship options: [https://github.com/sponsors/FaserF](https://github.com/sponsors/FaserF)
+<!-- readme:support-end -->
+
+<!-- readme:footer-start -->
+## 🤖 Autonomous Agent Commands
+
+Interact with `faserf-hermes-agent[bot]` in issues and pull requests:
+
+- `@faserf-hermes-agent review` — Request an on-demand automated code review.
+- `@faserf-hermes-agent resolve` — Request autonomous investigation and bugfix PR generation.
+- `@faserf-hermes-agent help` — Display supported commands and capabilities.
+
+## 🤝 Contributing
+
+Contributions, issues, and feature requests are welcome via the [issues page](https://github.com/FaserF/hass-valetudo/issues).
+
+## 📄 License
+
+Distributed under the [MIT License](LICENSE).
+<!-- readme:footer-end -->
