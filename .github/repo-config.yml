@@ -26,3 +26,5 @@ permissions:
     - resolve
     - autofix
     - pause
+readme:
+  managed: false
