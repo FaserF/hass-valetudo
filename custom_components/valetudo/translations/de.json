@@ -1,0 +1,87 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Valetudo",
+        "menu_options": {
+          "icons": "Setup Valetudo Icons",
+          "augmentations": "Setup Augmentations"
+        },
+        "description": "{start_banner}"
+      },
+      "icons": {
+        "title": "Setup Valetudo Icons",
+        "description": "This will load the custom Valetudo icons for use everywhere in Home Assistant. They can be accessed using the 'valetudo:' prefix. After setup, a refresh might be necessary."
+      },
+      "augmentations": {
+        "title": "Setup Augmentations",
+        "description": "This will augment all ValetudoRobots with e.g. the approximated Segment the Robot is currently in."
+      },
+      "confirm_discovery": {
+        "title": "Confirm Valetudo Discovery",
+        "description": "Do you want to set up Valetudo Augmentations for the discovered device?"
+      },
+      "privacy": {
+        "title": "Data Processing & Privacy",
+        "description": "**{integration_name}** — Transparency Summary:\n\n- **Data processed:** {data_scope}\n- **External APIs / Data sources:** {external_apis}\n- **Destination:** {destination}\n- **Update frequency:** {frequency}\n- **Local storage:** {storage}",
+        "data": {
+          "privacy_accepted": "I understand and accept this data processing"
+        }
+      }
+    },
+    "abort": {
+      "icons_instance_exists": "Valetudo icons are already set up. A refresh might be necessary for them to become visible.",
+      "augmentations_instance_exists": "Augmentations are already set up.",
+      "not_valetudo": "The discovered device is not a Valetudo robot.",
+      "invalid_discovery_info": "Received invalid discovery information.",
+      "already_configured": "This service is already configured.",
+      "reauth_successful": "Re-authentication succeeded.",
+      "reconfigure_successful": "Configuration updated successfully.",
+      "single_instance_allowed": "Only a single instance is supported.",
+      "unknown": "Unexpected error occurred."
+    },
+    "error": {
+      "privacy_required": "Please confirm the data processing notice to continue.",
+      "cannot_connect": "Failed to connect. Please check host, network, or service availability.",
+      "invalid_auth": "Invalid authentication credentials.",
+      "unknown": "Unexpected error occurred.",
+      "timeout": "Connection timed out. Please try again.",
+      "invalid_url": "Invalid URL format.",
+      "no_results": "No matching results found. Please adjust your search."
+    },
+    "progress": {
+      "connecting": "Connecting and validating configuration...",
+      "discovering": "Searching for local services and devices...",
+      "searching": "Searching available entries...",
+      "validating": "Validating credentials and fetching metadata...",
+      "authenticating": "Authenticating with service...",
+      "loading": "Loading options and service capabilities..."
+    }
+  },
+  "options": {
+    "abort": {
+      "no_options_for_icons": "Valetudo Icons has no configurable options."
+    },
+    "step": {
+      "init": {
+        "title": "Virtual Consumable Tracking (Opt-In)",
+        "description": "Optionally calculate remaining water tank, dustbin / auto-empty bag fill, and mop pad wear for Valetudo robots that do not report these sensors natively.",
+        "data": {
+          "enable_consumable_tracking": "Enable virtual consumable tracking",
+          "model_preset": "Robot model preset",
+          "water_tank_capacity_ml": "Water tank capacity (ml)",
+          "water_ml_per_m2_low": "Water flow rate - Low (ml/m²)",
+          "water_ml_per_m2_medium": "Water flow rate - Medium (ml/m²)",
+          "water_ml_per_m2_high": "Water flow rate - High (ml/m²)",
+          "dustbag_capacity_m2": "Dustbag / dustbin capacity (weighted m²)",
+          "has_auto_empty_dock": "Auto-empty base station dock",
+          "mop_pad_interval_m2": "Mop pad wash interval (m²)",
+          "water_low_threshold_pct": "Water low alert threshold (%)",
+          "dustbag_high_threshold_pct": "Dustbag full alert threshold (%)",
+          "auto_reset_water_on_refill": "Auto-reset water tank on detach & reattach",
+          "water_detach_reset_seconds": "Minimum detach duration for auto-reset (s)"
+        }
+      }
+    }
+  }
+}
