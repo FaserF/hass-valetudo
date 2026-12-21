@@ -132,6 +132,9 @@ class DeviceEntities:
                 self.vacuum_entity_id,
                 self.area_entity_id,
                 self.time_entity_id,
+                self.water_select_entity_id,
+                self.mode_select_entity_id,
+                self.fan_select_entity_id,
                 self.water_tank_attach_entity_id,
                 self.dock_status_entity_id,
             )
@@ -365,11 +368,20 @@ class ValetudoConsumableTracker:
         new_val = str(new_state.state).lower()
 
         if eid == self.info.area_entity_id:
-            self.process_area_update(new_state.state, (new_state.attributes or {}).get("unit_of_measurement"))
+            self.process_area_update(
+                new_state.state,
+                (new_state.attributes or {}).get("unit_of_measurement"),
+                old_raw_value=old_state.state if old_state else None,
+            )
         elif eid == self.info.time_entity_id:
             t_val = self._read_time_s()
             if t_val > self.state.run_peak_time_s:
                 self.state.run_peak_time_s = t_val
+        elif eid == self.info.water_select_entity_id:
+            # Immediately recalculate estimated_water_range_m2 when user changes Low/Med/High
+            self._notify()
+        elif eid in (self.info.mode_select_entity_id, self.info.fan_select_entity_id):
+            self._notify()
         elif eid == self.info.water_tank_attach_entity_id:
             self.process_tank_attachment(old_val, new_val)
         elif eid == self.info.dock_status_entity_id:
@@ -379,8 +391,27 @@ class ValetudoConsumableTracker:
         elif eid == self.info.vacuum_entity_id:
             self.process_vacuum_state(old_val, new_val)
 
+    def _is_robot_in_run(self) -> bool:
+        """Return True if robot is actively cleaning, paused, or returning."""
+        vac_state = self._get_state_str(self.info.vacuum_entity_id)
+        if vac_state is None:
+            return self.state.run_active
+        return vac_state.lower() in {
+            VacuumActivity.CLEANING,
+            VacuumActivity.PAUSED,
+            VacuumActivity.RETURNING,
+            "cleaning",
+            "paused",
+            "returning",
+        }
+
     def process_area_update(
-        self, raw_value: Any, unit: str | None, *, now: datetime | None = None
+        self,
+        raw_value: Any,
+        unit: str | None,
+        *,
+        old_raw_value: Any = None,
+        now: datetime | None = None,
     ) -> None:
         """Apply incremental cleaned area delta to water, dustbag, and mop pad counters."""
         if str(raw_value).strip().lower() in _NOISY_STATES:
@@ -388,6 +419,15 @@ class ValetudoConsumableTracker:
         try:
             current_m2 = max(0.0, area_to_m2(float(raw_value), unit))
         except (TypeError, ValueError):
+            return
+
+        # Guard against double-deducting an already-finished run when HA boots or robot returns from unavailable while docked
+        old_was_noisy = (
+            old_raw_value is not None
+            and str(old_raw_value).strip().lower() in _NOISY_STATES
+        )
+        if old_was_noisy and not self._is_robot_in_run():
+            self.state.last_area_m2 = current_m2
             return
 
         # Counter reset (new cleaning run started)
@@ -429,14 +469,18 @@ class ValetudoConsumableTracker:
     def process_tank_attachment(
         self, old_val: str, new_val: str, *, now: datetime | None = None
     ) -> None:
-        """Auto-reset water tank only when detached >= detach_seconds and reattached."""
+        """Auto-reset water tank only when detached >= detach_seconds and reattached.
+
+        Resilient to temporary unavailable/unknown blips while detached or reattaching.
+        """
         if not self.cfg["auto_reset_water"]:
             return
         ts = now or datetime.now(UTC)
-        if old_val == "on" and new_val == "off":
-            self.state.tank_detached_at = ts.isoformat()
+        if new_val == "off":
+            if self.state.tank_detached_at is None:
+                self.state.tank_detached_at = ts.isoformat()
             return
-        if old_val == "off" and new_val == "on" and self.state.tank_detached_at:
+        if new_val == "on" and self.state.tank_detached_at:
             try:
                 detached_dt = datetime.fromisoformat(self.state.tank_detached_at)
                 elapsed = (ts - detached_dt).total_seconds()

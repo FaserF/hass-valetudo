@@ -147,3 +147,50 @@ def test_last_cleaned_at_and_run_counter() -> None:
 def test_opt_in_disabled_by_default() -> None:
     cfg = resolve_consumable_config({})
     assert cfg["enabled"] is False
+
+
+def test_resilience_to_unavailable_and_interrupted_runs() -> None:
+    cfg = resolve_consumable_config(
+        {CONF_ENABLE_CONSUMABLES: True, CONF_MODEL_PRESET: "dreame_z10_pro"}
+    )
+    states = {
+        "vacuum.james": ("cleaning", None),
+        "select.james_water": ("medium", None),
+        "select.james_mode": ("vacuum_and_mop", None),
+        "select.james_fan": ("medium", None),
+    }
+    hass = _make_hass(states)
+    info = DeviceEntities(
+        device_id="dev1",
+        device_name="James",
+        vacuum_entity_id="vacuum.james",
+        area_entity_id="sensor.james_area",
+        water_select_entity_id="select.james_water",
+        mode_select_entity_id="select.james_mode",
+        fan_select_entity_id="select.james_fan",
+        water_tank_attach_entity_id="binary_sensor.james_water_tank_attachment",
+    )
+    state = DeviceConsumableState(water_remaining_ml=150.0)
+    tracker = ValetudoConsumableTracker(hass, info, cfg, state, lambda: None)
+
+    t0 = datetime(2026, 12, 21, 15, 0, tzinfo=UTC)
+    # Clean 10 m² on medium (3.6 ml/m² -> 36 ml used, 114 ml left)
+    tracker.process_area_update(100_000, "cm²", now=t0)
+    assert round(state.water_remaining_ml, 1) == 114.0
+
+    # Temporarily unavailable mid-run, then resumes at 15 m² -> deducts only delta 5 m² (18 ml)
+    tracker.process_area_update("unavailable", "cm²", now=t0 + timedelta(minutes=2))
+    tracker.process_area_update(150_000, "cm²", old_raw_value="unavailable", now=t0 + timedelta(minutes=4))
+    assert round(state.water_remaining_ml, 1) == 96.0
+
+    # Docked robot recovering from unavailable with old idle area (40 m²) must NOT double-deduct
+    states["vacuum.james"] = ("docked", None)
+    tracker.process_area_update(400_000, "cm²", old_raw_value="unavailable", now=t0 + timedelta(minutes=20))
+    assert round(state.water_remaining_ml, 1) == 96.0
+    assert state.last_area_m2 == 40.0
+
+    # Tank detach -> unavailable -> reattach after >= 15s MUST still auto-reset water
+    tracker.process_tank_attachment("on", "off", now=t0 + timedelta(minutes=30))
+    tracker.process_tank_attachment("off", "unavailable", now=t0 + timedelta(minutes=30, seconds=10))
+    tracker.process_tank_attachment("unavailable", "on", now=t0 + timedelta(minutes=30, seconds=40))
+    assert state.water_remaining_ml == 150.0
