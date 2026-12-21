@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -46,7 +47,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if "unsubs" not in hass.data[DOMAIN]:
             hass.data[DOMAIN]["unsubs"] = {}
 
-        async def trigger_enrichment(_=None):
+        async def trigger_enrichment(_: Any = None) -> None:
             dev_reg = dr.async_get(hass)
             ent_reg = er.async_get(hass)
 
@@ -86,7 +87,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry_type = entry.data.get(CONF_ENTRY_TYPE)
     if entry_type == ENTRY_TYPE_AUGMENTATIONS:
-        manager = hass.data.get(DOMAIN, {}).get(DATA_CONSUMABLE_MANAGER, {}).pop(entry.entry_id, None)
+        manager = (
+            hass.data.get(DOMAIN, {})
+            .get(DATA_CONSUMABLE_MANAGER, {})
+            .pop(entry.entry_id, None)
+        )
         if manager is not None:
             await manager.async_unload()
         return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

@@ -54,7 +54,7 @@ class ValetudoSelectManager:
         self._selects: dict[str, list[SelectEntity]] = {}
         self._listeners: list[Any] = []
 
-    async def async_setup(self):
+    async def async_setup(self) -> None:
         self._scan_existing_devices()
         self._listeners.append(
             self.hass.bus.async_listen(
@@ -69,7 +69,7 @@ class ValetudoSelectManager:
         )
 
     @callback
-    def async_unload(self):
+    def async_unload(self) -> None:
         """Unregister listeners."""
         for unsub in self._listeners:
             unsub()
@@ -77,7 +77,7 @@ class ValetudoSelectManager:
         self._selects.clear()
 
     @callback
-    def _handle_device_registry_update(self, event: Event):
+    def _handle_device_registry_update(self, event: Event) -> None:
         action = event.data.get("action")
         device_id = event.data.get("device_id")
         if action in ("create", "update") and isinstance(device_id, str):
@@ -87,7 +87,7 @@ class ValetudoSelectManager:
                 self._try_add_selects(device_id)
 
     @callback
-    def _handle_entity_registry_update(self, event: Event):
+    def _handle_entity_registry_update(self, event: Event) -> None:
         """Handle entity creation to catch when the base vacuum is added."""
         action = event.data.get("action")
         entity_id = event.data.get("entity_id")
@@ -98,13 +98,13 @@ class ValetudoSelectManager:
             if entry and entry.device_id and entry.domain == "vacuum":
                 self._try_add_selects(entry.device_id)
 
-    def _scan_existing_devices(self):
+    def _scan_existing_devices(self) -> None:
         dev_reg = dr.async_get(self.hass)
         for device in iter_devices(dev_reg):
             if getattr(device, "manufacturer", None) == "Valetudo":
                 self._try_add_selects(device.id)
 
-    def _try_add_selects(self, device_id: str):
+    def _try_add_selects(self, device_id: str) -> None:
         dev_reg = dr.async_get(self.hass)
         device = dev_reg.async_get(device_id)
         if not device or getattr(device, "manufacturer", None) != "Valetudo":
@@ -193,10 +193,10 @@ class ValetudoRoomSelect(SelectEntity, RestoreEntity):
             self.hass.async_create_task(self._update_from_map())
 
     @callback
-    def _handle_map_update(self, event):
+    def _handle_map_update(self, event: Any) -> None:
         self.hass.async_create_task(self._update_from_map())
 
-    async def _update_from_map(self):
+    async def _update_from_map(self) -> None:
         # Ensure map entity still exists
         if self.hass.states.get(self._map_entity_id) is None:
             if self._attr_available:

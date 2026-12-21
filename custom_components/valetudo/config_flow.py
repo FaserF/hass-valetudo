@@ -168,22 +168,32 @@ class ValetudoOptionsFlow(OptionsFlow):
 
         if user_input is not None:
             preset_key = str(user_input.get(CONF_MODEL_PRESET) or DEFAULT_MODEL_PRESET)
-            prev_preset = str(self._entry.options.get(CONF_MODEL_PRESET) or DEFAULT_MODEL_PRESET)
+            prev_preset = str(
+                self._entry.options.get(CONF_MODEL_PRESET) or DEFAULT_MODEL_PRESET
+            )
             # Auto-apply community defaults when switching model preset
-            if preset_key != prev_preset and preset_key in CONSUMABLE_PRESETS and preset_key != "custom":
+            if (
+                preset_key != prev_preset
+                and preset_key in CONSUMABLE_PRESETS
+                and preset_key != "custom"
+            ):
                 preset_vals = CONSUMABLE_PRESETS[preset_key]
                 user_input = {**user_input, **preset_vals}
             return self.async_create_entry(title="", data=user_input)
 
         opts = dict(self._entry.options)
         preset_key = str(opts.get(CONF_MODEL_PRESET) or DEFAULT_MODEL_PRESET)
-        base = CONSUMABLE_PRESETS.get(preset_key, CONSUMABLE_PRESETS[DEFAULT_MODEL_PRESET])
+        base = CONSUMABLE_PRESETS.get(
+            preset_key, CONSUMABLE_PRESETS[DEFAULT_MODEL_PRESET]
+        )
 
         schema = vol.Schema(
             {
                 vol.Optional(
                     CONF_ENABLE_CONSUMABLES,
-                    default=bool(opts.get(CONF_ENABLE_CONSUMABLES, DEFAULT_ENABLE_CONSUMABLES)),
+                    default=bool(
+                        opts.get(CONF_ENABLE_CONSUMABLES, DEFAULT_ENABLE_CONSUMABLES)
+                    ),
                 ): bool,
                 vol.Optional(
                     CONF_MODEL_PRESET,
@@ -191,31 +201,45 @@ class ValetudoOptionsFlow(OptionsFlow):
                 ): vol.In(list(CONSUMABLE_PRESETS.keys())),
                 vol.Optional(
                     CONF_WATER_TANK_ML,
-                    default=float(opts.get(CONF_WATER_TANK_ML, base["water_tank_capacity_ml"])),
+                    default=float(
+                        opts.get(CONF_WATER_TANK_ML, base["water_tank_capacity_ml"])
+                    ),
                 ): vol.All(vol.Coerce(float), vol.Range(min=50, max=2000)),
                 vol.Optional(
                     CONF_WATER_RATE_LOW,
-                    default=float(opts.get(CONF_WATER_RATE_LOW, base["water_ml_per_m2_low"])),
+                    default=float(
+                        opts.get(CONF_WATER_RATE_LOW, base["water_ml_per_m2_low"])
+                    ),
                 ): vol.All(vol.Coerce(float), vol.Range(min=0.5, max=20)),
                 vol.Optional(
                     CONF_WATER_RATE_MEDIUM,
-                    default=float(opts.get(CONF_WATER_RATE_MEDIUM, base["water_ml_per_m2_medium"])),
+                    default=float(
+                        opts.get(CONF_WATER_RATE_MEDIUM, base["water_ml_per_m2_medium"])
+                    ),
                 ): vol.All(vol.Coerce(float), vol.Range(min=0.5, max=20)),
                 vol.Optional(
                     CONF_WATER_RATE_HIGH,
-                    default=float(opts.get(CONF_WATER_RATE_HIGH, base["water_ml_per_m2_high"])),
+                    default=float(
+                        opts.get(CONF_WATER_RATE_HIGH, base["water_ml_per_m2_high"])
+                    ),
                 ): vol.All(vol.Coerce(float), vol.Range(min=0.5, max=25)),
                 vol.Optional(
                     CONF_DUSTBAG_CAPACITY_M2,
-                    default=float(opts.get(CONF_DUSTBAG_CAPACITY_M2, base["dustbag_capacity_m2"])),
+                    default=float(
+                        opts.get(CONF_DUSTBAG_CAPACITY_M2, base["dustbag_capacity_m2"])
+                    ),
                 ): vol.All(vol.Coerce(float), vol.Range(min=50, max=5000)),
                 vol.Optional(
                     CONF_DUSTBAG_HAS_DOCK,
-                    default=bool(opts.get(CONF_DUSTBAG_HAS_DOCK, base["has_auto_empty_dock"])),
+                    default=bool(
+                        opts.get(CONF_DUSTBAG_HAS_DOCK, base["has_auto_empty_dock"])
+                    ),
                 ): bool,
                 vol.Optional(
                     CONF_MOP_PAD_INTERVAL_M2,
-                    default=float(opts.get(CONF_MOP_PAD_INTERVAL_M2, base["mop_pad_interval_m2"])),
+                    default=float(
+                        opts.get(CONF_MOP_PAD_INTERVAL_M2, base["mop_pad_interval_m2"])
+                    ),
                 ): vol.All(vol.Coerce(float), vol.Range(min=20, max=1000)),
                 vol.Optional(
                     CONF_WATER_LOW_PCT,
@@ -223,15 +247,23 @@ class ValetudoOptionsFlow(OptionsFlow):
                 ): vol.All(vol.Coerce(int), vol.Range(min=5, max=60)),
                 vol.Optional(
                     CONF_DUSTBAG_HIGH_PCT,
-                    default=int(opts.get(CONF_DUSTBAG_HIGH_PCT, DEFAULT_DUSTBAG_HIGH_PCT)),
+                    default=int(
+                        opts.get(CONF_DUSTBAG_HIGH_PCT, DEFAULT_DUSTBAG_HIGH_PCT)
+                    ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=40, max=100)),
                 vol.Optional(
                     CONF_AUTO_RESET_WATER,
-                    default=bool(opts.get(CONF_AUTO_RESET_WATER, DEFAULT_AUTO_RESET_WATER)),
+                    default=bool(
+                        opts.get(CONF_AUTO_RESET_WATER, DEFAULT_AUTO_RESET_WATER)
+                    ),
                 ): bool,
                 vol.Optional(
                     CONF_WATER_DETACH_SECONDS,
-                    default=int(opts.get(CONF_WATER_DETACH_SECONDS, DEFAULT_WATER_DETACH_SECONDS)),
+                    default=int(
+                        opts.get(
+                            CONF_WATER_DETACH_SECONDS, DEFAULT_WATER_DETACH_SECONDS
+                        )
+                    ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=3, max=300)),
             }
         )

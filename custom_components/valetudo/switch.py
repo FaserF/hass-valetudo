@@ -45,7 +45,7 @@ class ValetudoSwitchManager:
         self._switches: dict[str, list[SwitchEntity]] = {}
         self._listeners: list[Any] = []
 
-    async def async_setup(self):
+    async def async_setup(self) -> None:
         self._scan_existing_devices()
         self._listeners.append(
             self.hass.bus.async_listen(
@@ -60,7 +60,7 @@ class ValetudoSwitchManager:
         )
 
     @callback
-    def async_unload(self):
+    def async_unload(self) -> None:
         """Unregister listeners."""
         for unsub in self._listeners:
             if isinstance(unsub, tuple):
@@ -71,7 +71,7 @@ class ValetudoSwitchManager:
         self._switches.clear()
 
     @callback
-    def _handle_device_registry_update(self, event: Event):
+    def _handle_device_registry_update(self, event: Event) -> None:
         action = event.data.get("action")
         device_id = event.data.get("device_id")
         if action in ("create", "update") and isinstance(device_id, str):
@@ -81,7 +81,7 @@ class ValetudoSwitchManager:
                 self._try_add_switches(device_id)
 
     @callback
-    def _handle_entity_registry_update(self, event: Event):
+    def _handle_entity_registry_update(self, event: Event) -> None:
         """Handle entity creation to catch when the base vacuum is added."""
         action = event.data.get("action")
         entity_id = event.data.get("entity_id")
@@ -92,13 +92,13 @@ class ValetudoSwitchManager:
             if entry and entry.device_id and entry.domain == "vacuum":
                 self._try_add_switches(entry.device_id)
 
-    def _scan_existing_devices(self):
+    def _scan_existing_devices(self) -> None:
         dev_reg = dr.async_get(self.hass)
         for device in iter_devices(dev_reg):
             if getattr(device, "manufacturer", None) == "Valetudo":
                 self._try_add_switches(device.id)
 
-    def _try_add_switches(self, device_id: str):
+    def _try_add_switches(self, device_id: str) -> None:
         dev_reg = dr.async_get(self.hass)
         device = dev_reg.async_get(device_id)
         if not device or getattr(device, "manufacturer", None) != "Valetudo":
@@ -158,12 +158,12 @@ class ValetudoCarpetBoostSwitch(SwitchEntity):
             self._update_from_state(state_obj)
 
     @callback
-    def _handle_vacuum_update(self, event):
+    def _handle_vacuum_update(self, event: Any) -> None:
         new_state = event.data.get("new_state")
         if new_state:
             self._update_from_state(new_state)
 
-    def _update_from_state(self, state):
+    def _update_from_state(self, state: Any) -> None:
         val = state.attributes.get("carpet_mode") or state.attributes.get(
             "carpet_boost"
         )
@@ -173,15 +173,15 @@ class ValetudoCarpetBoostSwitch(SwitchEntity):
                 self._attr_is_on = is_on
                 self.async_write_ha_state()
 
-    async def async_turn_on(self, **kwargs) -> None:
+    async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the entity on."""
         await self._send_command("ON")
 
-    async def async_turn_off(self, **kwargs) -> None:
+    async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the entity off."""
         await self._send_command("OFF")
 
-    async def _send_command(self, command: str):
+    async def _send_command(self, command: str) -> None:
         action = "enable" if command == "ON" else "disable"
         await _do_valetudo_put(
             self.hass,

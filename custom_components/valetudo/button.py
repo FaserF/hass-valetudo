@@ -55,7 +55,9 @@ async def async_setup_entry(
     if config_entry.data.get(CONF_ENTRY_TYPE) != ENTRY_TYPE_AUGMENTATIONS:
         return
     manager: ValetudoConsumableManager | None = (
-        hass.data.get(DOMAIN, {}).get(DATA_CONSUMABLE_MANAGER, {}).get(config_entry.entry_id)
+        hass.data.get(DOMAIN, {})
+        .get(DATA_CONSUMABLE_MANAGER, {})
+        .get(config_entry.entry_id)
     )
     if manager is None or not manager.cfg["enabled"]:
         return

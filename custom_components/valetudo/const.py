@@ -7,7 +7,15 @@ CONF_ENTRY_TYPE = "entry_type"
 ENTRY_TYPE_ICONS = "icons"
 ENTRY_TYPE_AUGMENTATIONS = "augmentations"
 
-PLATFORMS = ["sensor", "binary_sensor", "button", "update", "select", "number", "switch"]
+PLATFORMS = [
+    "sensor",
+    "binary_sensor",
+    "button",
+    "update",
+    "select",
+    "number",
+    "switch",
+]
 
 VALETUDO_RELEASES_URL = "https://github.com/Hypfer/Valetudo/releases"
 VALETUDO_LATEST_RELEASE_API = (
@@ -40,28 +48,28 @@ DEFAULT_WATER_DETACH_SECONDS = 15
 CONSUMABLE_PRESETS: dict[str, dict[str, Any]] = {
     "dreame_z10_pro": {
         "water_tank_capacity_ml": 150.0,
-        "water_ml_per_m2_low": 2.5,      # ~60 m² per 150 ml fill
-        "water_ml_per_m2_medium": 3.6,   # ~42 m² per 150 ml fill
-        "water_ml_per_m2_high": 5.4,     # ~28 m² per 150 ml fill
-        "dustbag_capacity_m2": 900.0,    # 4.0 L auto-empty bag (~20 x 45 m² cleans, 45-65 d)
+        "water_ml_per_m2_low": 2.5,  # ~60 m² per 150 ml fill
+        "water_ml_per_m2_medium": 3.6,  # ~42 m² per 150 ml fill
+        "water_ml_per_m2_high": 5.4,  # ~28 m² per 150 ml fill
+        "dustbag_capacity_m2": 900.0,  # 4.0 L auto-empty bag (~20 x 45 m² cleans, 45-65 d)
         "has_auto_empty_dock": True,
-        "mop_pad_interval_m2": 90.0,     # ~2 cleans before wash
+        "mop_pad_interval_m2": 90.0,  # ~2 cleans before wash
     },
     "dreame_d9_l10": {
         "water_tank_capacity_ml": 270.0,
-        "water_ml_per_m2_low": 2.5,      # ~108 m² per fill
-        "water_ml_per_m2_medium": 3.6,   # ~75 m² per fill
-        "water_ml_per_m2_high": 5.4,     # ~50 m² per fill
-        "dustbag_capacity_m2": 350.0,    # 570 ml onboard bin (~7-8 cleans)
+        "water_ml_per_m2_low": 2.5,  # ~108 m² per fill
+        "water_ml_per_m2_medium": 3.6,  # ~75 m² per fill
+        "water_ml_per_m2_high": 5.4,  # ~50 m² per fill
+        "dustbag_capacity_m2": 350.0,  # 570 ml onboard bin (~7-8 cleans)
         "has_auto_empty_dock": False,
         "mop_pad_interval_m2": 90.0,
     },
     "roborock_s7": {
         "water_tank_capacity_ml": 300.0,
-        "water_ml_per_m2_low": 2.2,      # ~136 m² per fill
-        "water_ml_per_m2_medium": 3.2,   # ~94 m² per fill
-        "water_ml_per_m2_high": 4.8,     # ~63 m² per fill
-        "dustbag_capacity_m2": 300.0,    # 470 ml onboard bin (override to 900 with dock)
+        "water_ml_per_m2_low": 2.2,  # ~136 m² per fill
+        "water_ml_per_m2_medium": 3.2,  # ~94 m² per fill
+        "water_ml_per_m2_high": 4.8,  # ~63 m² per fill
+        "dustbag_capacity_m2": 300.0,  # 470 ml onboard bin (override to 900 with dock)
         "has_auto_empty_dock": False,
         "mop_pad_interval_m2": 90.0,
     },
@@ -70,7 +78,7 @@ CONSUMABLE_PRESETS: dict[str, dict[str, Any]] = {
         "water_ml_per_m2_low": 2.2,
         "water_ml_per_m2_medium": 3.2,
         "water_ml_per_m2_high": 4.8,
-        "dustbag_capacity_m2": 850.0,    # 2.5 L dock bag
+        "dustbag_capacity_m2": 850.0,  # 2.5 L dock bag
         "has_auto_empty_dock": True,
         "mop_pad_interval_m2": 90.0,
     },

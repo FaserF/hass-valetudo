@@ -67,21 +67,45 @@ def area_to_m2(value: float, unit: str | None) -> float:
 def resolve_consumable_config(options: dict[str, Any]) -> dict[str, Any]:
     """Merge selected model preset with explicit user overrides from Options Flow."""
     preset_key = str(options.get(CONF_MODEL_PRESET) or DEFAULT_MODEL_PRESET)
-    base = dict(CONSUMABLE_PRESETS.get(preset_key, CONSUMABLE_PRESETS[DEFAULT_MODEL_PRESET]))
+    base = dict(
+        CONSUMABLE_PRESETS.get(preset_key, CONSUMABLE_PRESETS[DEFAULT_MODEL_PRESET])
+    )
     return {
-        "enabled": bool(options.get(CONF_ENABLE_CONSUMABLES, DEFAULT_ENABLE_CONSUMABLES)),
+        "enabled": bool(
+            options.get(CONF_ENABLE_CONSUMABLES, DEFAULT_ENABLE_CONSUMABLES)
+        ),
         "preset": preset_key,
-        "water_tank_ml": float(options.get(CONF_WATER_TANK_ML, base["water_tank_capacity_ml"])),
-        "rate_low": float(options.get(CONF_WATER_RATE_LOW, base["water_ml_per_m2_low"])),
-        "rate_medium": float(options.get(CONF_WATER_RATE_MEDIUM, base["water_ml_per_m2_medium"])),
-        "rate_high": float(options.get(CONF_WATER_RATE_HIGH, base["water_ml_per_m2_high"])),
-        "dustbag_capacity_m2": float(options.get(CONF_DUSTBAG_CAPACITY_M2, base["dustbag_capacity_m2"])),
-        "has_auto_empty_dock": bool(options.get(CONF_DUSTBAG_HAS_DOCK, base["has_auto_empty_dock"])),
-        "mop_pad_interval_m2": float(options.get(CONF_MOP_PAD_INTERVAL_M2, base["mop_pad_interval_m2"])),
+        "water_tank_ml": float(
+            options.get(CONF_WATER_TANK_ML, base["water_tank_capacity_ml"])
+        ),
+        "rate_low": float(
+            options.get(CONF_WATER_RATE_LOW, base["water_ml_per_m2_low"])
+        ),
+        "rate_medium": float(
+            options.get(CONF_WATER_RATE_MEDIUM, base["water_ml_per_m2_medium"])
+        ),
+        "rate_high": float(
+            options.get(CONF_WATER_RATE_HIGH, base["water_ml_per_m2_high"])
+        ),
+        "dustbag_capacity_m2": float(
+            options.get(CONF_DUSTBAG_CAPACITY_M2, base["dustbag_capacity_m2"])
+        ),
+        "has_auto_empty_dock": bool(
+            options.get(CONF_DUSTBAG_HAS_DOCK, base["has_auto_empty_dock"])
+        ),
+        "mop_pad_interval_m2": float(
+            options.get(CONF_MOP_PAD_INTERVAL_M2, base["mop_pad_interval_m2"])
+        ),
         "water_low_pct": float(options.get(CONF_WATER_LOW_PCT, DEFAULT_WATER_LOW_PCT)),
-        "dustbag_high_pct": float(options.get(CONF_DUSTBAG_HIGH_PCT, DEFAULT_DUSTBAG_HIGH_PCT)),
-        "auto_reset_water": bool(options.get(CONF_AUTO_RESET_WATER, DEFAULT_AUTO_RESET_WATER)),
-        "water_detach_seconds": int(options.get(CONF_WATER_DETACH_SECONDS, DEFAULT_WATER_DETACH_SECONDS)),
+        "dustbag_high_pct": float(
+            options.get(CONF_DUSTBAG_HIGH_PCT, DEFAULT_DUSTBAG_HIGH_PCT)
+        ),
+        "auto_reset_water": bool(
+            options.get(CONF_AUTO_RESET_WATER, DEFAULT_AUTO_RESET_WATER)
+        ),
+        "water_detach_seconds": int(
+            options.get(CONF_WATER_DETACH_SECONDS, DEFAULT_WATER_DETACH_SECONDS)
+        ),
     }
 
 
@@ -180,7 +204,9 @@ class DeviceConsumableState:
         }
 
     @classmethod
-    def from_dict(cls, raw: dict[str, Any], cfg: dict[str, Any]) -> DeviceConsumableState:
+    def from_dict(
+        cls, raw: dict[str, Any], cfg: dict[str, Any]
+    ) -> DeviceConsumableState:
         cap = float(cfg["water_tank_ml"])
         water = float(raw.get("water_remaining_ml", cap))
         return cls(
@@ -234,7 +260,9 @@ def discover_device_entities(
                 info.dock_status_entity_id = eid
             elif "water" in low and ("level" in low or "remaining" in low):
                 info.has_native_water_level = True
-            elif ("dust" in low or "bag" in low) and ("level" in low or "fill" in low or "remaining" in low):
+            elif ("dust" in low or "bag" in low) and (
+                "level" in low or "fill" in low or "remaining" in low
+            ):
                 info.has_native_dustbag_level = True
             elif "mop" in low and ("life" in low or "remaining" in low):
                 info.has_native_mop_life = True
@@ -323,7 +351,7 @@ class ValetudoConsumableTracker:
             return None
         try:
             raw = float(st.state)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
         unit = (st.attributes or {}).get("unit_of_measurement")
         return max(0.0, area_to_m2(raw, str(unit) if unit else None))
@@ -418,7 +446,7 @@ class ValetudoConsumableTracker:
             return
         try:
             current_m2 = max(0.0, area_to_m2(float(raw_value), unit))
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return
 
         # Guard against double-deducting an already-finished run when HA boots or robot returns from unavailable while docked
@@ -453,7 +481,9 @@ class ValetudoConsumableTracker:
         if self._is_mopping_active():
             water_level = self._get_state_str(self.info.water_select_entity_id)
             used_ml = delta_m2 * water_rate_for_level(water_level, self.cfg)
-            self.state.water_remaining_ml = max(0.0, self.state.water_remaining_ml - used_ml)
+            self.state.water_remaining_ml = max(
+                0.0, self.state.water_remaining_ml - used_ml
+            )
             self.state.mop_m2 += delta_m2
             changed = True
 
@@ -534,13 +564,17 @@ class ValetudoConsumableTracker:
     def calibrate_water_pct(self, pct: float) -> None:
         """Manually calibrate remaining water percentage (0–100)."""
         clamped = max(0.0, min(100.0, float(pct)))
-        self.state.water_remaining_ml = float(self.cfg["water_tank_ml"]) * (clamped / 100.0)
+        self.state.water_remaining_ml = float(self.cfg["water_tank_ml"]) * (
+            clamped / 100.0
+        )
         self._notify()
 
     # ---- Derived metrics ----
     def water_remaining_pct(self) -> float:
         cap = max(1.0, float(self.cfg["water_tank_ml"]))
-        return round(max(0.0, min(100.0, (self.state.water_remaining_ml / cap) * 100.0)), 1)
+        return round(
+            max(0.0, min(100.0, (self.state.water_remaining_ml / cap) * 100.0)), 1
+        )
 
     def water_level_label(self) -> str:
         return self._get_state_str(self.info.water_select_entity_id) or "medium"
@@ -551,7 +585,9 @@ class ValetudoConsumableTracker:
 
     def dustbag_fill_pct(self) -> float:
         cap = max(1.0, float(self.cfg["dustbag_capacity_m2"]))
-        return round(max(0.0, min(100.0, (self.state.dustbag_used_m2 / cap) * 100.0)), 1)
+        return round(
+            max(0.0, min(100.0, (self.state.dustbag_used_m2 / cap) * 100.0)), 1
+        )
 
     def estimated_bag_days_left(self) -> int | None:
         history = self.state.daily_area_history
@@ -562,7 +598,9 @@ class ValetudoConsumableTracker:
         avg_per_day = total_m2 / days
         if avg_per_day <= 0.1:
             return None
-        remaining_m2 = max(0.0, float(self.cfg["dustbag_capacity_m2"]) - self.state.dustbag_used_m2)
+        remaining_m2 = max(
+            0.0, float(self.cfg["dustbag_capacity_m2"]) - self.state.dustbag_used_m2
+        )
         return int(round(remaining_m2 / avg_per_day))
 
     def mop_pad_remaining_pct(self) -> float:
@@ -618,7 +656,9 @@ class ValetudoConsumableManager:
         dev_cfg = dict(self.cfg)
         if info.has_auto_empty_button or info.dock_status_entity_id:
             dev_cfg["has_auto_empty_dock"] = True
-        state = DeviceConsumableState.from_dict(self._raw_data.get(device_id, {}), dev_cfg)
+        state = DeviceConsumableState.from_dict(
+            self._raw_data.get(device_id, {}), dev_cfg
+        )
         tracker = ValetudoConsumableTracker(
             self.hass, info, dev_cfg, state, self._schedule_save
         )
@@ -628,9 +668,7 @@ class ValetudoConsumableManager:
 
     @callback
     def _schedule_save(self) -> None:
-        self._raw_data = {
-            did: tr.state.to_dict() for did, tr in self.trackers.items()
-        }
+        self._raw_data = {did: tr.state.to_dict() for did, tr in self.trackers.items()}
         self._store.async_delay_save(lambda: self._raw_data, 10.0)
 
     async def async_unload(self) -> None:

@@ -68,7 +68,7 @@ class ValetudoUpdateManager:
         self._entities: dict[str, list[UpdateEntity]] = {}
         self._listeners: list[Any] = []
 
-    async def async_setup(self):
+    async def async_setup(self) -> None:
         self._scan_existing_devices()
 
         self._listeners.append(
@@ -84,7 +84,7 @@ class ValetudoUpdateManager:
         )
 
     @callback
-    def async_unload(self):
+    def async_unload(self) -> None:
         """Unregister listeners."""
         for listener in self._listeners:
             if isinstance(listener, tuple):
@@ -94,14 +94,14 @@ class ValetudoUpdateManager:
         self._listeners.clear()
         self._entities.clear()
 
-    def _scan_existing_devices(self):
+    def _scan_existing_devices(self) -> None:
         dev_reg = dr.async_get(self.hass)
         for device in iter_devices(dev_reg):
             if getattr(device, "manufacturer", None) == "Valetudo":
                 self._try_add_entities(device.id)
 
     @callback
-    def _handle_device_registry_update(self, event: Event):
+    def _handle_device_registry_update(self, event: Event) -> None:
         action = event.data.get("action")
         device_id = event.data.get("device_id")
 
@@ -117,7 +117,7 @@ class ValetudoUpdateManager:
                             entity.async_update_device(device)
 
     @callback
-    def _handle_entity_registry_update(self, event: Event):
+    def _handle_entity_registry_update(self, event: Event) -> None:
         """Handle entity creation to catch when the base vacuum is added."""
         action = event.data.get("action")
         entity_id = event.data.get("entity_id")
@@ -128,7 +128,7 @@ class ValetudoUpdateManager:
             if entry and entry.device_id and entry.domain == "vacuum":
                 self._try_add_entities(entry.device_id)
 
-    def _try_add_entities(self, device_id: str):
+    def _try_add_entities(self, device_id: str) -> None:
         dev_reg = dr.async_get(self.hass)
         device = dev_reg.async_get(device_id)
 
@@ -203,7 +203,7 @@ class ValetudoUpdateEntity(FaserFUpdateEntityMixin, UpdateEntity, RestoreEntity)
 
         # Listen to direct device registry updates for this device (e.g. name or connection updates)
         @callback
-        def _on_device_registry_update(event: Event):
+        def _on_device_registry_update(event: Event) -> None:
             if event.data.get("device_id") == self._device.id:
                 dev_reg = dr.async_get(self.hass)
                 dev = dev_reg.async_get(self._device.id)
@@ -229,7 +229,7 @@ class ValetudoUpdateEntity(FaserFUpdateEntityMixin, UpdateEntity, RestoreEntity)
                 f"Restored state for {self.unique_id}: {self._attr_installed_version} -> {self._attr_latest_version}"
             )
 
-        async def _initial_fetch(_now=None) -> None:
+        async def _initial_fetch(_now: Any = None) -> None:
             await self.async_update()
             self.async_write_ha_state()
 

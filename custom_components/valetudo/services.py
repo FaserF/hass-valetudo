@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 from homeassistant.components import camera
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
@@ -13,13 +14,13 @@ from .map_utils import extract_and_parse_map
 _LOGGER = logging.getLogger(__name__)
 
 
-async def async_setup_services(hass: HomeAssistant):
+async def async_setup_services(hass: HomeAssistant) -> None:
     await async_register_extract_map_service(hass)
     await async_register_clean_room_service(hass)
     await async_register_consumable_services(hass)
 
 
-async def async_register_extract_map_service(hass: HomeAssistant):
+async def async_register_extract_map_service(hass: HomeAssistant) -> Any:
     service_name = "extract_map_data"
 
     if hass.services.has_service(DOMAIN, service_name):
@@ -104,14 +105,14 @@ async def async_register_extract_map_service(hass: HomeAssistant):
     )
 
 
-async def async_register_clean_room_service(hass: HomeAssistant):
+async def async_register_clean_room_service(hass: HomeAssistant) -> None:
     """Register the clean_room service."""
     service_name = "clean_room"
 
     if hass.services.has_service(DOMAIN, service_name):
         return
 
-    async def async_handle_clean_room(call: ServiceCall):
+    async def async_handle_clean_room(call: ServiceCall) -> None:
         device_id = call.data.get("device_id")
         room_id = call.data.get("room_id")
         room_name = call.data.get("room_name")
@@ -173,6 +174,7 @@ async def async_register_clean_room_service(hass: HomeAssistant):
 async def async_register_consumable_services(hass: HomeAssistant) -> None:
     """Register consumable reset and water calibration services."""
     if not hass.services.has_service(DOMAIN, "reset_consumable"):
+
         async def async_handle_reset(call: ServiceCall) -> None:
             consumable = str(call.data.get("consumable") or "all").lower()
             device_id = call.data.get("device_id")
@@ -192,6 +194,7 @@ async def async_register_consumable_services(hass: HomeAssistant) -> None:
         hass.services.async_register(DOMAIN, "reset_consumable", async_handle_reset)
 
     if not hass.services.has_service(DOMAIN, "calibrate_water"):
+
         async def async_handle_calibrate(call: ServiceCall) -> None:
             pct = float(call.data.get("remaining_pct", 100.0))
             device_id = call.data.get("device_id")

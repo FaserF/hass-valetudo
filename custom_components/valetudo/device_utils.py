@@ -1,6 +1,7 @@
 import logging
 import re
 from collections.abc import Callable
+from typing import Any
 from urllib.parse import urlparse
 
 import aiohttp
@@ -164,7 +165,7 @@ def setup_merge_maintenance(
     watched = set(tracker_entity_ids)
 
     @callback
-    def _on_entity_updated(event):
+    def _on_entity_updated(event: Any) -> None:
         if event.data.get("action") != "update":
             return
         entity_id = event.data.get("entity_id")

@@ -61,7 +61,9 @@ async def async_setup_entry(
     config_entry.async_on_unload(manager.async_unload)
 
     consumable_mgr: ValetudoConsumableManager | None = (
-        hass.data.get(DOMAIN, {}).get(DATA_CONSUMABLE_MANAGER, {}).get(config_entry.entry_id)
+        hass.data.get(DOMAIN, {})
+        .get(DATA_CONSUMABLE_MANAGER, {})
+        .get(config_entry.entry_id)
     )
     if consumable_mgr is not None and consumable_mgr.cfg["enabled"]:
         dev_reg = dr.async_get(hass)
@@ -101,7 +103,7 @@ class ValetudoSensorManager:
         self._sensors: dict[str, list[SensorEntity]] = {}
         self._listeners: list[Any] = []
 
-    async def async_setup(self):
+    async def async_setup(self) -> None:
         self._scan_existing_devices()
 
         self._listeners.append(
@@ -117,20 +119,20 @@ class ValetudoSensorManager:
         )
 
     @callback
-    def async_unload(self):
+    def async_unload(self) -> None:
         for unsub in self._listeners:
             unsub()
         self._listeners.clear()
         self._sensors.clear()
 
-    def _scan_existing_devices(self):
+    def _scan_existing_devices(self) -> None:
         dev_reg = dr.async_get(self.hass)
         for device in iter_devices(dev_reg):
             if getattr(device, "manufacturer", None) == "Valetudo":
                 self._try_add_sensors(device.id)
 
     @callback
-    def _handle_device_registry_update(self, event: Event):
+    def _handle_device_registry_update(self, event: Event) -> None:
         """Handle explicit device removal events."""
         action = event.data.get("action")
         device_id = event.data.get("device_id")
@@ -154,7 +156,7 @@ class ValetudoSensorManager:
                 self._try_add_sensors(device_id)
 
     @callback
-    def _handle_entity_registry_update(self, event: Event):
+    def _handle_entity_registry_update(self, event: Event) -> None:
         """Handle entity removal (e.g. MQTT device deletion) to clean up orphaned augmentation devices."""
         action = event.data.get("action")
         entity_id = event.data.get("entity_id")
@@ -194,7 +196,7 @@ class ValetudoSensorManager:
                     dev_reg = dr.async_get(self.hass)
                     dev_reg.async_remove_device(device_id)
 
-    def _try_add_sensors(self, device_id: str):
+    def _try_add_sensors(self, device_id: str) -> None:
         dev_reg = dr.async_get(self.hass)
         device = dev_reg.async_get(device_id)
 
@@ -290,12 +292,12 @@ class ValetudoEstimatedSegmentSensor(SensorEntity):
         self._handle_state_update(initial_state)
 
     @callback
-    def _handle_vacuum_update(self, event):
+    def _handle_vacuum_update(self, event: Any) -> None:
         new_state = event.data.get("new_state")
         state_str = new_state.state if new_state else STATE_UNKNOWN
         self._handle_state_update(state_str)
 
-    def _handle_state_update(self, state: str):
+    def _handle_state_update(self, state: str) -> None:
         if state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             self._attr_available = False
             self._stop_timer()
@@ -312,18 +314,18 @@ class ValetudoEstimatedSegmentSensor(SensorEntity):
         if was_unavailable or target_interval == INTERVAL_ACTIVE:
             self.hass.async_create_task(self._check_map_update(None))
 
-    def _schedule_timer(self, interval: timedelta):
+    def _schedule_timer(self, interval: timedelta) -> None:
         self._stop_timer()
         self._timer_unsub = async_track_time_interval(
             self.hass, self._check_map_update, interval
         )
 
-    def _stop_timer(self):
+    def _stop_timer(self) -> None:
         if self._timer_unsub:
             self._timer_unsub()
             self._timer_unsub = None
 
-    async def _check_map_update(self, _):
+    async def _check_map_update(self, _: Any) -> None:
         """Called by timer to check the camera entity for new data."""
         if self._process_lock.locked():
             return
@@ -416,12 +418,12 @@ class ValetudoWifiSSIDSensor(SensorEntity):
             self._update_from_state(state_obj)
 
     @callback
-    def _handle_vacuum_update(self, event):
+    def _handle_vacuum_update(self, event: Any) -> None:
         new_state = event.data.get("new_state")
         if new_state:
             self._update_from_state(new_state)
 
-    def _update_from_state(self, state):
+    def _update_from_state(self, state: Any) -> None:
         ssid = state.attributes.get("ssid")
         if ssid != self._attr_native_value:
             self._attr_native_value = ssid
@@ -468,12 +470,12 @@ class ValetudoWifiSignalSensor(SensorEntity):
             self._update_from_state(state_obj)
 
     @callback
-    def _handle_vacuum_update(self, event):
+    def _handle_vacuum_update(self, event: Any) -> None:
         new_state = event.data.get("new_state")
         if new_state:
             self._update_from_state(new_state)
 
-    def _update_from_state(self, state):
+    def _update_from_state(self, state: Any) -> None:
         rssi = state.attributes.get("rssi")
         if rssi is not None and rssi != self._attr_native_value:
             self._attr_native_value = float(rssi)
@@ -522,12 +524,12 @@ class ValetudoConsumableSensor(SensorEntity):
             self._update_from_state(state_obj)
 
     @callback
-    def _handle_vacuum_update(self, event):
+    def _handle_vacuum_update(self, event: Any) -> None:
         new_state = event.data.get("new_state")
         if new_state:
             self._update_from_state(new_state)
 
-    def _update_from_state(self, state):
+    def _update_from_state(self, state: Any) -> None:
         value = state.attributes.get(self._attr_key)
         if value != self._attr_native_value:
             self._attr_native_value = value
@@ -607,8 +609,16 @@ class ValetudoWaterRemainingSensor(_ValetudoVirtualConsumableSensor):
     _attr_native_unit_of_measurement = PERCENTAGE
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry) -> None:
-        super().__init__(tracker, device, "water_tank_remaining", "Water Tank Remaining", "mdi:water-percent")
+    def __init__(
+        self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry
+    ) -> None:
+        super().__init__(
+            tracker,
+            device,
+            "water_tank_remaining",
+            "Water Tank Remaining",
+            "mdi:water-percent",
+        )
 
     @property
     def native_value(self) -> float:
@@ -629,8 +639,16 @@ class ValetudoWaterRangeSensor(_ValetudoVirtualConsumableSensor):
     _attr_native_unit_of_measurement = UnitOfArea.SQUARE_METERS
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry) -> None:
-        super().__init__(tracker, device, "estimated_water_range", "Estimated Water Range", "mdi:ruler-square")
+    def __init__(
+        self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry
+    ) -> None:
+        super().__init__(
+            tracker,
+            device,
+            "estimated_water_range",
+            "Estimated Water Range",
+            "mdi:ruler-square",
+        )
 
     @property
     def native_value(self) -> float:
@@ -645,8 +663,12 @@ class ValetudoDustbagFillSensor(_ValetudoVirtualConsumableSensor):
     _attr_native_unit_of_measurement = PERCENTAGE
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry) -> None:
-        super().__init__(tracker, device, "dustbag_fill", "Dustbag Fill", "mdi:delete-variant")
+    def __init__(
+        self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry
+    ) -> None:
+        super().__init__(
+            tracker, device, "dustbag_fill", "Dustbag Fill", "mdi:delete-variant"
+        )
 
     @property
     def native_value(self) -> float:
@@ -670,8 +692,16 @@ class ValetudoMopPadRemainingSensor(_ValetudoVirtualConsumableSensor):
     _attr_native_unit_of_measurement = PERCENTAGE
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry) -> None:
-        super().__init__(tracker, device, "mop_pad_remaining", "Mop Pad Remaining", "mdi:spray-bottle")
+    def __init__(
+        self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry
+    ) -> None:
+        super().__init__(
+            tracker,
+            device,
+            "mop_pad_remaining",
+            "Mop Pad Remaining",
+            "mdi:spray-bottle",
+        )
 
     @property
     def native_value(self) -> float:
@@ -689,8 +719,16 @@ class ValetudoMopPadRemainingSensor(_ValetudoVirtualConsumableSensor):
 class ValetudoLastCleanedSensor(_ValetudoVirtualConsumableSensor):
     _attr_device_class = SensorDeviceClass.TIMESTAMP
 
-    def __init__(self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry) -> None:
-        super().__init__(tracker, device, "last_cleaned_at", "Last Cleaned", "mdi:clock-check-outline")
+    def __init__(
+        self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry
+    ) -> None:
+        super().__init__(
+            tracker,
+            device,
+            "last_cleaned_at",
+            "Last Cleaned",
+            "mdi:clock-check-outline",
+        )
 
     @property
     def native_value(self) -> datetime | None:

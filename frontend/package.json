@@ -13,6 +13,6 @@
   },
   "dependencies": {},
   "devDependencies": {
-    "@faserf/toolchain": "^6.0.0"
+    "@faserf/toolchain": "^6.2.0"
   }
 }
