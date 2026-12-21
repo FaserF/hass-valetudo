@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components import camera
@@ -11,7 +11,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.components.vacuum import VacuumActivity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import PERCENTAGE, STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfArea
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -21,7 +21,13 @@ from homeassistant.helpers.event import (
     async_track_time_interval,
 )
 
-from .const import CONF_ENTRY_TYPE, DOMAIN, ENTRY_TYPE_AUGMENTATIONS
+from .const import (
+    CONF_ENTRY_TYPE,
+    DATA_CONSUMABLE_MANAGER,
+    DOMAIN,
+    ENTRY_TYPE_AUGMENTATIONS,
+)
+from .consumables import ValetudoConsumableManager, ValetudoConsumableTracker
 from .device_utils import iter_devices
 from .map_utils import approximate_segment, extract_map_from_image, unpack_pixels
 
@@ -53,6 +59,27 @@ async def async_setup_entry(
     hass.data[DOMAIN][config_entry.entry_id] = manager
 
     config_entry.async_on_unload(manager.async_unload)
+
+    consumable_mgr: ValetudoConsumableManager | None = (
+        hass.data.get(DOMAIN, {}).get(DATA_CONSUMABLE_MANAGER, {}).get(config_entry.entry_id)
+    )
+    if consumable_mgr is not None and consumable_mgr.cfg["enabled"]:
+        dev_reg = dr.async_get(hass)
+        virtual_entities: list[SensorEntity] = []
+        for device_id, tracker in consumable_mgr.trackers.items():
+            device = dev_reg.async_get(device_id)
+            if device is None:
+                continue
+            if not tracker.info.has_native_water_level:
+                virtual_entities.append(ValetudoWaterRemainingSensor(tracker, device))
+                virtual_entities.append(ValetudoWaterRangeSensor(tracker, device))
+            if not tracker.info.has_native_dustbag_level:
+                virtual_entities.append(ValetudoDustbagFillSensor(tracker, device))
+            if not tracker.info.has_native_mop_life:
+                virtual_entities.append(ValetudoMopPadRemainingSensor(tracker, device))
+            virtual_entities.append(ValetudoLastCleanedSensor(tracker, device))
+        if virtual_entities:
+            async_add_entities(virtual_entities)
 
 
 class ValetudoSensorManager:
@@ -543,3 +570,134 @@ class ValetudoFilterConsumableSensor(ValetudoConsumableSensor):
             "Filter Life",
             "mdi:air-filter",
         )
+
+
+class _ValetudoVirtualConsumableSensor(SensorEntity):
+    """Base entity for opt-in calculated consumable sensors."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+
+    def __init__(
+        self,
+        tracker: ValetudoConsumableTracker,
+        device: dr.DeviceEntry,
+        key: str,
+        name: str,
+        icon: str,
+    ) -> None:
+        self._tracker = tracker
+        self._attr_name = name
+        self._attr_icon = icon
+        self._attr_unique_id = f"{device.id}_{key}"
+        self._attr_device_info = {
+            "connections": device.connections,
+            "identifiers": device.identifiers,
+        }
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(self._tracker.add_listener(self._handle_update))
+
+    @callback
+    def _handle_update(self) -> None:
+        self.async_write_ha_state()
+
+
+class ValetudoWaterRemainingSensor(_ValetudoVirtualConsumableSensor):
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry) -> None:
+        super().__init__(tracker, device, "water_tank_remaining", "Water Tank Remaining", "mdi:water-percent")
+
+    @property
+    def native_value(self) -> float:
+        return self._tracker.water_remaining_pct()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "remaining_ml": round(self._tracker.state.water_remaining_ml, 1),
+            "capacity_ml": self._tracker.cfg["water_tank_ml"],
+            "estimated_m2_left": self._tracker.estimated_water_range_m2(),
+            "water_level": self._tracker.water_level_label(),
+            "last_refill_at": self._tracker.state.last_refill_at,
+        }
+
+
+class ValetudoWaterRangeSensor(_ValetudoVirtualConsumableSensor):
+    _attr_native_unit_of_measurement = UnitOfArea.SQUARE_METERS
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry) -> None:
+        super().__init__(tracker, device, "estimated_water_range", "Estimated Water Range", "mdi:ruler-square")
+
+    @property
+    def native_value(self) -> float:
+        return self._tracker.estimated_water_range_m2()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"water_level": self._tracker.water_level_label()}
+
+
+class ValetudoDustbagFillSensor(_ValetudoVirtualConsumableSensor):
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry) -> None:
+        super().__init__(tracker, device, "dustbag_fill", "Dustbag Fill", "mdi:delete-variant")
+
+    @property
+    def native_value(self) -> float:
+        return self._tracker.dustbag_fill_pct()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "weighted_m2_since_reset": round(self._tracker.state.dustbag_used_m2, 1),
+            "cleaned_m2_since_reset": round(self._tracker.state.dustbag_raw_m2, 1),
+            "capacity_m2": self._tracker.cfg["dustbag_capacity_m2"],
+            "has_auto_empty_dock": self._tracker.cfg["has_auto_empty_dock"],
+            "runs_since_reset": self._tracker.state.runs_since_bag_reset,
+            "auto_empty_events": self._tracker.state.auto_empty_events,
+            "estimated_days_left": self._tracker.estimated_bag_days_left(),
+            "last_emptied_at": self._tracker.state.last_emptied_at,
+        }
+
+
+class ValetudoMopPadRemainingSensor(_ValetudoVirtualConsumableSensor):
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry) -> None:
+        super().__init__(tracker, device, "mop_pad_remaining", "Mop Pad Remaining", "mdi:spray-bottle")
+
+    @property
+    def native_value(self) -> float:
+        return self._tracker.mop_pad_remaining_pct()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "mopped_m2_since_reset": round(self._tracker.state.mop_m2, 1),
+            "interval_m2": self._tracker.cfg["mop_pad_interval_m2"],
+            "last_washed_at": self._tracker.state.last_mop_washed_at,
+        }
+
+
+class ValetudoLastCleanedSensor(_ValetudoVirtualConsumableSensor):
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, tracker: ValetudoConsumableTracker, device: dr.DeviceEntry) -> None:
+        super().__init__(tracker, device, "last_cleaned_at", "Last Cleaned", "mdi:clock-check-outline")
+
+    @property
+    def native_value(self) -> datetime | None:
+        raw = self._tracker.state.last_cleaned_at
+        if not raw:
+            return None
+        try:
+            return datetime.fromisoformat(raw)
+        except ValueError:
+            return None

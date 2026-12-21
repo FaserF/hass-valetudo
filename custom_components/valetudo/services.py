@@ -6,7 +6,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
-from .const import DOMAIN
+from .const import DATA_CONSUMABLE_MANAGER, DOMAIN
 from .device_utils import _do_valetudo_put
 from .map_utils import extract_and_parse_map
 
@@ -16,6 +16,7 @@ _LOGGER = logging.getLogger(__name__)
 async def async_setup_services(hass: HomeAssistant):
     await async_register_extract_map_service(hass)
     await async_register_clean_room_service(hass)
+    await async_register_consumable_services(hass)
 
 
 async def async_register_extract_map_service(hass: HomeAssistant):
@@ -167,3 +168,44 @@ async def async_register_clean_room_service(hass: HomeAssistant):
 
     # For manual mapping in YAML
     hass.services.async_register(DOMAIN, service_name, async_handle_clean_room)
+
+
+async def async_register_consumable_services(hass: HomeAssistant) -> None:
+    """Register consumable reset and water calibration services."""
+    if not hass.services.has_service(DOMAIN, "reset_consumable"):
+        async def async_handle_reset(call: ServiceCall) -> None:
+            consumable = str(call.data.get("consumable") or "all").lower()
+            device_id = call.data.get("device_id")
+            managers = hass.data.get(DOMAIN, {}).get(DATA_CONSUMABLE_MANAGER, {})
+            matched = 0
+            for mgr in managers.values():
+                for did, tracker in mgr.trackers.items():
+                    if device_id and did != device_id:
+                        continue
+                    tracker.reset(consumable)
+                    matched += 1
+            if matched == 0:
+                raise ServiceValidationError(
+                    "No opted-in Valetudo consumable tracker matched. Enable Consumable Tracking in Options Flow."
+                )
+
+        hass.services.async_register(DOMAIN, "reset_consumable", async_handle_reset)
+
+    if not hass.services.has_service(DOMAIN, "calibrate_water"):
+        async def async_handle_calibrate(call: ServiceCall) -> None:
+            pct = float(call.data.get("remaining_pct", 100.0))
+            device_id = call.data.get("device_id")
+            managers = hass.data.get(DOMAIN, {}).get(DATA_CONSUMABLE_MANAGER, {})
+            matched = 0
+            for mgr in managers.values():
+                for did, tracker in mgr.trackers.items():
+                    if device_id and did != device_id:
+                        continue
+                    tracker.calibrate_water_pct(pct)
+                    matched += 1
+            if matched == 0:
+                raise ServiceValidationError(
+                    "No opted-in Valetudo consumable tracker matched. Enable Consumable Tracking in Options Flow."
+                )
+
+        hass.services.async_register(DOMAIN, "calibrate_water", async_handle_calibrate)

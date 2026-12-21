@@ -55,3 +55,52 @@ clean_room:
           min: 1
           max: 10
           mode: box
+
+reset_consumable:
+  name: Reset Consumable
+  description: Reset virtual water tank, dustbag, mop pad, or all tracked consumables to clean/full.
+  fields:
+    device_id:
+      name: Device
+      description: Optional Valetudo device ID (omit to reset all opted-in devices).
+      required: false
+      selector:
+        device:
+          filter:
+            - manufacturer: Valetudo
+    consumable:
+      name: Consumable
+      description: Which virtual consumable counter to reset.
+      required: true
+      default: water_tank
+      selector:
+        select:
+          options:
+            - water_tank
+            - dustbag
+            - mop_pad
+            - all
+
+calibrate_water:
+  name: Calibrate Water Tank
+  description: Manually set remaining water tank percentage (0-100%).
+  fields:
+    device_id:
+      name: Device
+      description: Optional Valetudo device ID (omit to calibrate all opted-in devices).
+      required: false
+      selector:
+        device:
+          filter:
+            - manufacturer: Valetudo
+    remaining_pct:
+      name: Remaining (%)
+      description: Actual estimated water percentage remaining in tank.
+      required: true
+      default: 100
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 5
+          unit_of_measurement: "%"

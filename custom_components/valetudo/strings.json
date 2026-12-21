@@ -44,5 +44,31 @@
     "progress": {
       "connecting": "Connecting and validating configuration..."
     }
+  },
+  "options": {
+    "abort": {
+      "no_options_for_icons": "Valetudo Icons has no configurable options."
+    },
+    "step": {
+      "init": {
+        "title": "Virtual Consumable Tracking (Opt-In)",
+        "description": "Optionally calculate remaining water tank, dustbin / auto-empty bag fill, and mop pad wear for Valetudo robots that do not report these sensors natively.",
+        "data": {
+          "enable_consumable_tracking": "Enable virtual consumable tracking",
+          "model_preset": "Robot model preset",
+          "water_tank_capacity_ml": "Water tank capacity (ml)",
+          "water_ml_per_m2_low": "Water flow rate - Low (ml/m²)",
+          "water_ml_per_m2_medium": "Water flow rate - Medium (ml/m²)",
+          "water_ml_per_m2_high": "Water flow rate - High (ml/m²)",
+          "dustbag_capacity_m2": "Dustbag / dustbin capacity (weighted m²)",
+          "has_auto_empty_dock": "Auto-empty base station dock",
+          "mop_pad_interval_m2": "Mop pad wash interval (m²)",
+          "water_low_threshold_pct": "Water low alert threshold (%)",
+          "dustbag_high_threshold_pct": "Dustbag full alert threshold (%)",
+          "auto_reset_water_on_refill": "Auto-reset water tank on detach & reattach",
+          "water_detach_reset_seconds": "Minimum detach duration for auto-reset (s)"
+        }
+      }
+    }
   }
 }

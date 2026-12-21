@@ -8,16 +8,23 @@ from homeassistant.helpers.event import async_call_later
 
 from .const import (
     CONF_ENTRY_TYPE,
+    DATA_CONSUMABLE_MANAGER,
     DOMAIN,
     ENTRY_TYPE_AUGMENTATIONS,
     ENTRY_TYPE_ICONS,
     PLATFORMS,
 )
+from .consumables import ValetudoConsumableManager
 from .custom_icons import async_setup_icons
 from .device_utils import async_enrich_registry, iter_devices, setup_merge_maintenance
 from .services import async_setup_services
 
 _LOGGER = logging.getLogger(__name__)
+
+
+async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Reload integration entry when opt-in consumable options change."""
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -27,10 +34,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await async_setup_icons(hass)
 
     elif entry_type == ENTRY_TYPE_AUGMENTATIONS:
+        hass.data.setdefault(DOMAIN, {})
+        hass.data[DOMAIN].setdefault(DATA_CONSUMABLE_MANAGER, {})
+        manager = ValetudoConsumableManager(hass, entry)
+        await manager.async_load()
+        hass.data[DOMAIN][DATA_CONSUMABLE_MANAGER][entry.entry_id] = manager
+        entry.async_on_unload(entry.add_update_listener(_async_options_updated))
+
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-        if DOMAIN not in hass.data:
-            hass.data[DOMAIN] = {}
         if "unsubs" not in hass.data[DOMAIN]:
             hass.data[DOMAIN]["unsubs"] = {}
 
@@ -74,5 +86,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry_type = entry.data.get(CONF_ENTRY_TYPE)
     if entry_type == ENTRY_TYPE_AUGMENTATIONS:
+        manager = hass.data.get(DOMAIN, {}).get(DATA_CONSUMABLE_MANAGER, {}).pop(entry.entry_id, None)
+        if manager is not None:
+            await manager.async_unload()
         return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     return True
