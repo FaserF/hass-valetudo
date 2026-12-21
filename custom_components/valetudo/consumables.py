@@ -353,7 +353,7 @@ class ValetudoConsumableTracker:
             raw = float(st.state)
         except TypeError, ValueError:
             return None
-        unit = (st.attributes or {}).get("unit_of_measurement")
+        unit = st.attributes.get("unit_of_measurement") if st.attributes else None
         return max(0.0, area_to_m2(raw, str(unit) if unit else None))
 
     def _read_time_s(self) -> float:
