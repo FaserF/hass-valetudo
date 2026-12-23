@@ -73,7 +73,7 @@ class _ValetudoConsumableTrackerPart1Mixin:
             return None
         try:
             raw = float(st.state)
-        except TypeError, ValueError:
+        except (TypeError, ValueError):
             return None
         unit = st.attributes.get("unit_of_measurement") if st.attributes else None
         return max(0.0, area_to_m2(raw, str(unit) if unit else None))
@@ -168,7 +168,7 @@ class _ValetudoConsumableTrackerPart1Mixin:
             return
         try:
             current_m2 = max(0.0, area_to_m2(float(raw_value), unit))
-        except TypeError, ValueError:
+        except (TypeError, ValueError):
             return
 
         # Guard against double-deducting an already-finished run when HA boots or robot returns from unavailable while docked
