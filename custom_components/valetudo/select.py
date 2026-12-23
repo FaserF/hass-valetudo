@@ -14,7 +14,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import CONF_ENTRY_TYPE, DOMAIN, ENTRY_TYPE_AUGMENTATIONS
-from .device_utils import _do_valetudo_put, iter_devices
+from .device_utils import is_valetudo_device, _do_valetudo_put, iter_devices
 from .map_utils import extract_map_from_image
 
 _LOGGER = logging.getLogger(__name__)
@@ -83,7 +83,7 @@ class ValetudoSelectManager:
         if action in ("create", "update") and isinstance(device_id, str):
             dev_reg = dr.async_get(self.hass)
             device = dev_reg.async_get(device_id)
-            if device and getattr(device, "manufacturer", None) == "Valetudo":
+            if is_valetudo_device(device):
                 self._try_add_selects(device_id)
 
     @callback
@@ -101,13 +101,13 @@ class ValetudoSelectManager:
     def _scan_existing_devices(self) -> None:
         dev_reg = dr.async_get(self.hass)
         for device in iter_devices(dev_reg):
-            if getattr(device, "manufacturer", None) == "Valetudo":
+            if is_valetudo_device(device):
                 self._try_add_selects(device.id)
 
     def _try_add_selects(self, device_id: str) -> None:
         dev_reg = dr.async_get(self.hass)
         device = dev_reg.async_get(device_id)
-        if not device or getattr(device, "manufacturer", None) != "Valetudo":
+        if not is_valetudo_device(device):
             return
 
         ent_reg = er.async_get(self.hass)

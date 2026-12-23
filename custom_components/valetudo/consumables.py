@@ -39,7 +39,7 @@ from .const import (
     DEFAULT_WATER_LOW_PCT,
     FAN_DUST_MULTIPLIERS,
 )
-from .device_utils import iter_devices
+from .device_utils import is_valetudo_device, iter_devices
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -230,7 +230,7 @@ def discover_device_entities(
     dev_reg = dr.async_get(hass)
     ent_reg = er.async_get(hass)
     device = dev_reg.async_get(device_id)
-    if not device or getattr(device, "manufacturer", None) != "Valetudo":
+    if not is_valetudo_device(device):
         return None
 
     entries = er.async_entries_for_device(ent_reg, device_id)
@@ -328,7 +328,7 @@ class ValetudoConsumableManager:
 
         dev_reg = dr.async_get(self.hass)
         for device in iter_devices(dev_reg):
-            if getattr(device, "manufacturer", None) != "Valetudo":
+            if not is_valetudo_device(device):
                 continue
             self.ensure_tracker(device.id)
 

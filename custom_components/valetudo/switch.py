@@ -12,7 +12,7 @@ from homeassistant.helpers.event import (
 )
 
 from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_AUGMENTATIONS
-from .device_utils import _do_valetudo_put, iter_devices
+from .device_utils import is_valetudo_device, _do_valetudo_put, iter_devices
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -77,7 +77,7 @@ class ValetudoSwitchManager:
         if action in ("create", "update") and isinstance(device_id, str):
             dev_reg = dr.async_get(self.hass)
             device = dev_reg.async_get(device_id)
-            if device and getattr(device, "manufacturer", None) == "Valetudo":
+            if is_valetudo_device(device):
                 self._try_add_switches(device_id)
 
     @callback
@@ -95,13 +95,13 @@ class ValetudoSwitchManager:
     def _scan_existing_devices(self) -> None:
         dev_reg = dr.async_get(self.hass)
         for device in iter_devices(dev_reg):
-            if getattr(device, "manufacturer", None) == "Valetudo":
+            if is_valetudo_device(device):
                 self._try_add_switches(device.id)
 
     def _try_add_switches(self, device_id: str) -> None:
         dev_reg = dr.async_get(self.hass)
         device = dev_reg.async_get(device_id)
-        if not device or getattr(device, "manufacturer", None) != "Valetudo":
+        if not is_valetudo_device(device):
             return
 
         ent_reg = er.async_get(self.hass)

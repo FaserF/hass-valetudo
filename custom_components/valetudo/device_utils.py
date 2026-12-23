@@ -15,6 +15,16 @@ _LOGGER = logging.getLogger(__name__)
 MAC_REGEX = re.compile(r"([0-9a-fA-F]{2}[:.\-]?){5}[0-9a-fA-F]{2}")
 
 
+def is_valetudo_device(device: Any) -> bool:
+    """Return True if device is a non-child Valetudo device entry."""
+    if device is None:
+        return False
+    child_cls = getattr(dr, "ChildDeviceEntry", None)
+    if child_cls is not None and isinstance(device, child_cls):
+        return False
+    return getattr(device, "manufacturer", None) == "Valetudo"
+
+
 def iter_devices(dev_reg: dr.DeviceRegistry) -> list[dr.DeviceEntry]:
     """Return a snapshot list of registered devices without using mapping .values()."""
     snapshot: list[dr.DeviceEntry] = []

@@ -17,7 +17,7 @@ from .const import (
 )
 from .consumables import ValetudoConsumableManager
 from .custom_icons import async_setup_icons
-from .device_utils import async_enrich_registry, iter_devices, setup_merge_maintenance
+from .device_utils import is_valetudo_device, async_enrich_registry, iter_devices, setup_merge_maintenance
 from .services import async_setup_services
 
 _LOGGER = logging.getLogger(__name__)
@@ -52,7 +52,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ent_reg = er.async_get(hass)
 
             for device in iter_devices(dev_reg):
-                if getattr(device, "manufacturer", None) != "Valetudo":
+                if not is_valetudo_device(device):
                     continue
 
                 entries = er.async_entries_for_device(ent_reg, device.id)

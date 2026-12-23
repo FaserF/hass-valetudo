@@ -8,7 +8,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from .const import DATA_CONSUMABLE_MANAGER, DOMAIN
-from .device_utils import _do_valetudo_put
+from .device_utils import is_valetudo_device, _do_valetudo_put
 from .map_utils import extract_and_parse_map
 
 _LOGGER = logging.getLogger(__name__)
@@ -41,7 +41,7 @@ async def async_register_extract_map_service(hass: HomeAssistant) -> Any:
                     f"Device {input_device_id} not found in registry."
                 )
 
-            if getattr(target_device, "manufacturer", None) != "Valetudo":
+            if not is_valetudo_device(target_device):
                 raise ServiceValidationError(
                     f"Device '{target_device.name}' manufacturer is not 'Valetudo'."
                 )

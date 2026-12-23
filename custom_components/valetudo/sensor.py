@@ -28,7 +28,7 @@ from .const import (
     ENTRY_TYPE_AUGMENTATIONS,
 )
 from .consumables import ValetudoConsumableManager
-from .device_utils import iter_devices
+from .device_utils import is_valetudo_device, iter_devices
 from .map_utils import approximate_segment, extract_map_from_image, unpack_pixels
 
 _LOGGER = logging.getLogger(__name__)
@@ -128,7 +128,7 @@ class ValetudoSensorManager:
     def _scan_existing_devices(self) -> None:
         dev_reg = dr.async_get(self.hass)
         for device in iter_devices(dev_reg):
-            if getattr(device, "manufacturer", None) == "Valetudo":
+            if is_valetudo_device(device):
                 self._try_add_sensors(device.id)
 
     @callback
@@ -152,7 +152,7 @@ class ValetudoSensorManager:
         if action in ("create", "update") and isinstance(device_id, str):
             dev_reg = dr.async_get(self.hass)
             device = dev_reg.async_get(device_id)
-            if device and getattr(device, "manufacturer", None) == "Valetudo":
+            if is_valetudo_device(device):
                 self._try_add_sensors(device_id)
 
     @callback
@@ -200,7 +200,7 @@ class ValetudoSensorManager:
         dev_reg = dr.async_get(self.hass)
         device = dev_reg.async_get(device_id)
 
-        if not device or getattr(device, "manufacturer", None) != "Valetudo":
+        if not is_valetudo_device(device):
             return
 
         ent_reg = er.async_get(self.hass)
