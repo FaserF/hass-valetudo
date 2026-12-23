@@ -302,31 +302,7 @@ class ValetudoConsumableTracker(_ValetudoConsumableTrackerPart1Mixin):
         self._listeners: list[CALLBACK_TYPE] = []
         self._unsub_state: CALLBACK_TYPE | None = None
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     # ---- Derived metrics ----
-
-
-
-
-
-
-
-
 
 
 class ValetudoConsumableManager:

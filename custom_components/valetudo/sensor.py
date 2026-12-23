@@ -481,6 +481,7 @@ class ValetudoWifiSignalSensor(SensorEntity):
             self._attr_native_value = float(rssi)
             self.async_write_ha_state()
 
+
 from .sensor_consumables import (  # noqa: E402,F401
     ValetudoBrushConsumableSensor,
     ValetudoConsumableSensor,

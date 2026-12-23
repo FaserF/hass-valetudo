@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "domain": "valetudo",
+  "integration_name": "Valetudo",
+  "panel": {
+    "element": "valetudo-panel",
+    "entry": "custom_components/valetudo/static/panel/valetudo-panel.js",
+    "title": "Valetudo"
+  },
+  "config_entries": [
+    {
+      "entry_id": "valetudo_demo_entry",
+      "domain": "valetudo",
+      "title": "Valetudo (Demo)",
+      "state": "loaded",
+      "supports_options": true
+    }
+  ],
+  "devices": [
+    {
+      "id": "valetudo_demo_device",
+      "name": "Valetudo Hub",
+      "manufacturer": "FaserF",
+      "model": "Valetudo",
+      "sw_version": "1.0.0",
+      "identifiers": [["valetudo", "demo"]]
+    }
+  ],
+  "entities": [
+    {
+      "entity_id": "sensor.valetudo_status",
+      "platform": "valetudo",
+      "device_id": "valetudo_demo_device",
+      "config_entry_id": "valetudo_demo_entry",
+      "name": "Status",
+      "original_name": "Status",
+      "disabled_by": null
+    },
+    {
+      "entity_id": "switch.valetudo_enabled",
+      "platform": "valetudo",
+      "device_id": "valetudo_demo_device",
+      "config_entry_id": "valetudo_demo_entry",
+      "name": "Enabled",
+      "original_name": "Enabled",
+      "disabled_by": null
+    }
+  ],
+  "states": {
+    "sensor.valetudo_status": {
+      "entity_id": "sensor.valetudo_status",
+      "state": "Connected",
+      "attributes": { "friendly_name": "Status" },
+      "last_changed": "2026-12-21T10:00:00+00:00",
+      "last_updated": "2026-12-21T10:00:00+00:00"
+    },
+    "switch.valetudo_enabled": {
+      "entity_id": "switch.valetudo_enabled",
+      "state": "on",
+      "attributes": { "friendly_name": "Enabled" },
+      "last_changed": "2026-12-21T10:00:00+00:00",
+      "last_updated": "2026-12-21T10:00:00+00:00"
+    }
+  },
+  "options_flow": {
+    "flow_id": "valetudo_demo_flow",
+    "type": "form",
+    "step_id": "init",
+    "data_schema": [
+      { "name": "scan_interval", "type": "integer", "default": 30, "description": { "suggested_value": 30 } }
+    ]
+  },
+  "translations": {},
+  "ws_responses": {},
+  "scenarios": {
+    "default": { "label": "Normal Operation", "states": {} },
+    "attention": {
+      "label": "Warning State",
+      "states": {
+        "sensor.valetudo_status": { "state": "Degraded", "attributes": { "friendly_name": "Status" } }
+      }
+    }
+  }
+}
