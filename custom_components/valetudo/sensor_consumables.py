@@ -31,7 +31,6 @@ ACTIVE_STATES = {
 }
 
 
-
 class ValetudoConsumableSensor(SensorEntity):
     """Base sensor for Valetudo consumables."""
 

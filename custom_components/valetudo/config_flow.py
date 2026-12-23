@@ -173,9 +173,13 @@ class ValetudoOptionsFlow(BaseOptionsFlow):
             return self.async_abort(reason="no_options_for_icons")
 
         if user_input is not None:
-            flat = self.flatten_section_input(user_input, section_keys=self._SECTION_KEYS)
+            flat = self.flatten_section_input(
+                user_input, section_keys=self._SECTION_KEYS
+            )
             preset_key = str(flat.get(CONF_MODEL_PRESET) or DEFAULT_MODEL_PRESET)
-            prev_preset = str(entry.options.get(CONF_MODEL_PRESET) or DEFAULT_MODEL_PRESET)
+            prev_preset = str(
+                entry.options.get(CONF_MODEL_PRESET) or DEFAULT_MODEL_PRESET
+            )
             if (
                 preset_key != prev_preset
                 and preset_key in CONSUMABLE_PRESETS
@@ -185,12 +189,16 @@ class ValetudoOptionsFlow(BaseOptionsFlow):
             return self.async_save_options(flat)
 
         preset_key = str(self.get_option(CONF_MODEL_PRESET, DEFAULT_MODEL_PRESET))
-        base = CONSUMABLE_PRESETS.get(preset_key, CONSUMABLE_PRESETS[DEFAULT_MODEL_PRESET])
+        base = CONSUMABLE_PRESETS.get(
+            preset_key, CONSUMABLE_PRESETS[DEFAULT_MODEL_PRESET]
+        )
 
         top = {
             vol.Optional(
                 CONF_ENABLE_CONSUMABLES,
-                default=bool(self.get_option(CONF_ENABLE_CONSUMABLES, DEFAULT_ENABLE_CONSUMABLES)),
+                default=bool(
+                    self.get_option(CONF_ENABLE_CONSUMABLES, DEFAULT_ENABLE_CONSUMABLES)
+                ),
             ): build_boolean_selector(),
             vol.Optional(CONF_MODEL_PRESET, default=preset_key): build_select_selector(
                 list(CONSUMABLE_PRESETS.keys())
@@ -199,27 +207,102 @@ class ValetudoOptionsFlow(BaseOptionsFlow):
         sections = {
             "water_tank": (
                 {
-                    vol.Optional(CONF_WATER_TANK_ML, default=float(self.get_option(CONF_WATER_TANK_ML, base["water_tank_capacity_ml"]))): build_number_selector(50, 2000, step=10, unit="ml"),
-                    vol.Optional(CONF_WATER_RATE_LOW, default=float(self.get_option(CONF_WATER_RATE_LOW, base["water_ml_per_m2_low"]))): build_number_selector(0.5, 20, step=0.5, unit="ml/m²"),
-                    vol.Optional(CONF_WATER_RATE_MEDIUM, default=float(self.get_option(CONF_WATER_RATE_MEDIUM, base["water_ml_per_m2_medium"]))): build_number_selector(0.5, 20, step=0.5, unit="ml/m²"),
-                    vol.Optional(CONF_WATER_RATE_HIGH, default=float(self.get_option(CONF_WATER_RATE_HIGH, base["water_ml_per_m2_high"]))): build_number_selector(0.5, 25, step=0.5, unit="ml/m²"),
+                    vol.Optional(
+                        CONF_WATER_TANK_ML,
+                        default=float(
+                            self.get_option(
+                                CONF_WATER_TANK_ML, base["water_tank_capacity_ml"]
+                            )
+                        ),
+                    ): build_number_selector(50, 2000, step=10, unit="ml"),
+                    vol.Optional(
+                        CONF_WATER_RATE_LOW,
+                        default=float(
+                            self.get_option(
+                                CONF_WATER_RATE_LOW, base["water_ml_per_m2_low"]
+                            )
+                        ),
+                    ): build_number_selector(0.5, 20, step=0.5, unit="ml/m²"),
+                    vol.Optional(
+                        CONF_WATER_RATE_MEDIUM,
+                        default=float(
+                            self.get_option(
+                                CONF_WATER_RATE_MEDIUM, base["water_ml_per_m2_medium"]
+                            )
+                        ),
+                    ): build_number_selector(0.5, 20, step=0.5, unit="ml/m²"),
+                    vol.Optional(
+                        CONF_WATER_RATE_HIGH,
+                        default=float(
+                            self.get_option(
+                                CONF_WATER_RATE_HIGH, base["water_ml_per_m2_high"]
+                            )
+                        ),
+                    ): build_number_selector(0.5, 25, step=0.5, unit="ml/m²"),
                 },
                 True,
             ),
             "dustbag_mop": (
                 {
-                    vol.Optional(CONF_DUSTBAG_CAPACITY_M2, default=float(self.get_option(CONF_DUSTBAG_CAPACITY_M2, base["dustbag_capacity_m2"]))): build_number_selector(50, 5000, step=10, unit="m²"),
-                    vol.Optional(CONF_DUSTBAG_HAS_DOCK, default=bool(self.get_option(CONF_DUSTBAG_HAS_DOCK, base["has_auto_empty_dock"]))): build_boolean_selector(),
-                    vol.Optional(CONF_MOP_PAD_INTERVAL_M2, default=float(self.get_option(CONF_MOP_PAD_INTERVAL_M2, base["mop_pad_interval_m2"]))): build_number_selector(20, 1000, step=5, unit="m²"),
+                    vol.Optional(
+                        CONF_DUSTBAG_CAPACITY_M2,
+                        default=float(
+                            self.get_option(
+                                CONF_DUSTBAG_CAPACITY_M2, base["dustbag_capacity_m2"]
+                            )
+                        ),
+                    ): build_number_selector(50, 5000, step=10, unit="m²"),
+                    vol.Optional(
+                        CONF_DUSTBAG_HAS_DOCK,
+                        default=bool(
+                            self.get_option(
+                                CONF_DUSTBAG_HAS_DOCK, base["has_auto_empty_dock"]
+                            )
+                        ),
+                    ): build_boolean_selector(),
+                    vol.Optional(
+                        CONF_MOP_PAD_INTERVAL_M2,
+                        default=float(
+                            self.get_option(
+                                CONF_MOP_PAD_INTERVAL_M2, base["mop_pad_interval_m2"]
+                            )
+                        ),
+                    ): build_number_selector(20, 1000, step=5, unit="m²"),
                 },
                 True,
             ),
             "thresholds": (
                 {
-                    vol.Optional(CONF_WATER_LOW_PCT, default=int(self.get_option(CONF_WATER_LOW_PCT, DEFAULT_WATER_LOW_PCT))): build_number_selector(5, 60, unit="%"),
-                    vol.Optional(CONF_DUSTBAG_HIGH_PCT, default=int(self.get_option(CONF_DUSTBAG_HIGH_PCT, DEFAULT_DUSTBAG_HIGH_PCT))): build_number_selector(40, 100, unit="%"),
-                    vol.Optional(CONF_AUTO_RESET_WATER, default=bool(self.get_option(CONF_AUTO_RESET_WATER, DEFAULT_AUTO_RESET_WATER))): build_boolean_selector(),
-                    vol.Optional(CONF_WATER_DETACH_SECONDS, default=int(self.get_option(CONF_WATER_DETACH_SECONDS, DEFAULT_WATER_DETACH_SECONDS))): build_number_selector(3, 300, unit="s"),
+                    vol.Optional(
+                        CONF_WATER_LOW_PCT,
+                        default=int(
+                            self.get_option(CONF_WATER_LOW_PCT, DEFAULT_WATER_LOW_PCT)
+                        ),
+                    ): build_number_selector(5, 60, unit="%"),
+                    vol.Optional(
+                        CONF_DUSTBAG_HIGH_PCT,
+                        default=int(
+                            self.get_option(
+                                CONF_DUSTBAG_HIGH_PCT, DEFAULT_DUSTBAG_HIGH_PCT
+                            )
+                        ),
+                    ): build_number_selector(40, 100, unit="%"),
+                    vol.Optional(
+                        CONF_AUTO_RESET_WATER,
+                        default=bool(
+                            self.get_option(
+                                CONF_AUTO_RESET_WATER, DEFAULT_AUTO_RESET_WATER
+                            )
+                        ),
+                    ): build_boolean_selector(),
+                    vol.Optional(
+                        CONF_WATER_DETACH_SECONDS,
+                        default=int(
+                            self.get_option(
+                                CONF_WATER_DETACH_SECONDS, DEFAULT_WATER_DETACH_SECONDS
+                            )
+                        ),
+                    ): build_number_selector(3, 300, unit="s"),
                 },
                 True,
             ),
