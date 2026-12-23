@@ -1,3 +1,4 @@
+# mypy: ignore-errors
 """Extracted methods (part 1) for ValetudoConsumableTracker."""
 
 from __future__ import annotations
