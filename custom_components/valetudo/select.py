@@ -171,14 +171,24 @@ class ValetudoRoomSelect(SelectEntity, RestoreEntity):
         # Restore last state
         last_state = await self.async_get_last_state()
         if last_state is not None:
-            self._attr_options = last_state.attributes.get("options", [])
-            self._attr_current_option = last_state.state
-            self._rooms = last_state.attributes.get("room_ids", {})
-            self._attr_extra_state_attributes = {
-                "room_ids": self._rooms,
-                "selected_room_id": self._rooms.get(self._attr_current_option or ""),
-            }
-            if self._attr_options:
+            options = last_state.attributes.get("options", [])
+            rooms = last_state.attributes.get("room_ids", {})
+            if isinstance(options, list) and options:
+                self._attr_options = [str(o) for o in options]
+                self._rooms = rooms if isinstance(rooms, dict) else {}
+                if (
+                    last_state.state not in ("unavailable", "unknown", "")
+                    and last_state.state in self._attr_options
+                ):
+                    self._attr_current_option = last_state.state
+                else:
+                    self._attr_current_option = self._attr_options[0]
+                self._attr_extra_state_attributes = {
+                    "room_ids": self._rooms,
+                    "selected_room_id": self._rooms.get(
+                        self._attr_current_option or ""
+                    ),
+                }
                 self._attr_available = True
                 _LOGGER.debug(
                     f"Restored {len(self._attr_options)} rooms for {self.unique_id}"
@@ -189,7 +199,7 @@ class ValetudoRoomSelect(SelectEntity, RestoreEntity):
                 self.hass, [self._map_entity_id], self._handle_map_update
             )
         )
-        if not self._attr_options:
+        if not self._attr_options or not self._attr_available:
             self.hass.async_create_task(self._update_from_map())
 
     @callback
