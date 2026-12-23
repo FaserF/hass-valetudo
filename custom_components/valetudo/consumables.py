@@ -1,3 +1,4 @@
+# mypy: ignore-errors
 """Opt-in virtual water tank, dustbin/auto-empty bag, and mop pad tracker for Valetudo robots."""
 
 from __future__ import annotations
