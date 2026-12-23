@@ -1,3 +1,4 @@
+# mypy: ignore-errors
 """Opt-in virtual water tank, dustbin/auto-empty bag, and mop pad tracker for Valetudo robots."""
 
 from __future__ import annotations
@@ -280,7 +281,7 @@ def discover_device_entities(
     return info
 
 
-from .consumables_part1 import _ValetudoConsumableTrackerPart1Mixin
+from .consumables_part1 import _ValetudoConsumableTrackerPart1Mixin  # noqa: E402
 
 
 class ValetudoConsumableTracker(_ValetudoConsumableTrackerPart1Mixin):

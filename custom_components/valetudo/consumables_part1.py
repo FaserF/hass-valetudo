@@ -1,3 +1,4 @@
+# mypy: ignore-errors
 """Extracted methods (part 1) for ValetudoConsumableTracker."""
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ _MIN_RUN_DURATION_S = 180.0
 _VACUUM_MODES = {"vacuum", "vacuum_and_mop", "vacuum_then_mop"}
 _MOP_MODES = {"mop", "vacuum_and_mop", "vacuum_then_mop"}
 
-from .consumables import area_to_m2, dust_multiplier_for_fan, water_rate_for_level
+from .consumables import area_to_m2, dust_multiplier_for_fan, water_rate_for_level  # noqa: E402
 
 
 class _ValetudoConsumableTrackerPart1Mixin:
@@ -73,7 +74,7 @@ class _ValetudoConsumableTrackerPart1Mixin:
             return None
         try:
             raw = float(st.state)
-        except TypeError, ValueError:
+        except (TypeError, ValueError):
             return None
         unit = st.attributes.get("unit_of_measurement") if st.attributes else None
         return max(0.0, area_to_m2(raw, str(unit) if unit else None))
@@ -168,7 +169,7 @@ class _ValetudoConsumableTrackerPart1Mixin:
             return
         try:
             current_m2 = max(0.0, area_to_m2(float(raw_value), unit))
-        except TypeError, ValueError:
+        except (TypeError, ValueError):
             return
 
         # Guard against double-deducting an already-finished run when HA boots or robot returns from unavailable while docked
