@@ -1,0 +1,6 @@
+line_limit:
+  exclude:
+    - path: "custom_components/valetudo/config_flow_base.py"
+      reason: "Synced canonical HA ConfigFlow template from repo-template (547 lines)"
+    - path: "custom_components/valetudo/config_flow_helpers.py"
+      reason: "Synced canonical HA ConfigFlow template from repo-template (504 lines)"
