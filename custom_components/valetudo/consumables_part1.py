@@ -18,7 +18,7 @@ _MIN_RUN_DURATION_S = 180.0
 _VACUUM_MODES = {"vacuum", "vacuum_and_mop", "vacuum_then_mop"}
 _MOP_MODES = {"mop", "vacuum_and_mop", "vacuum_then_mop"}
 
-from .consumables import area_to_m2, dust_multiplier_for_fan, water_rate_for_level
+from .consumables import area_to_m2, dust_multiplier_for_fan, water_rate_for_level  # noqa: E402
 
 
 class _ValetudoConsumableTrackerPart1Mixin:
