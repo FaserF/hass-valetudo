@@ -1,0 +1,63 @@
+{
+  "entity": {
+    "sensor": {
+      "map": {
+        "default": "mdi:floor-plan"
+      },
+      "wifi": {
+        "default": "mdi:wifi"
+      }
+    },
+    "binary_sensor": {
+      "water_alert": {
+        "default": "mdi:water-alert"
+      },
+      "dust_alert": {
+        "default": "mdi:delete-alert"
+      },
+      "detergent_alert": {
+        "default": "mdi:spray-bottle"
+      }
+    },
+    "button": {
+      "water_sync": {
+        "default": "mdi:water-sync"
+      },
+      "empty_dustbin": {
+        "default": "mdi:delete-empty"
+      },
+      "wash_mop": {
+        "default": "mdi:washing-machine"
+      }
+    },
+    "switch": {
+      "carpet_mode": {
+        "default": "mdi:rug"
+      }
+    },
+    "number": {
+      "volume": {
+        "default": "mdi:volume-source"
+      }
+    },
+    "select": {
+      "room": {
+        "default": "mdi:floor-plan"
+      }
+    }
+  },
+  "services": {
+    "extract_map_data": {
+      "service": "mdi:map-search"
+    },
+    "clean_room": {
+      "service": "mdi:robot-vacuum"
+    },
+    "reset_consumable": {
+      "service": "mdi:restore"
+    },
+    "calibrate_water": {
+      "service": "mdi:water-check"
+    }
+  }
+}
