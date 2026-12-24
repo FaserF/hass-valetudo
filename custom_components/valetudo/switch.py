@@ -12,7 +12,7 @@ from homeassistant.helpers.event import (
 )
 
 from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_AUGMENTATIONS
-from .device_utils import is_valetudo_device, _do_valetudo_put, iter_devices
+from .device_utils import _do_valetudo_put, is_valetudo_device, iter_devices
 
 _LOGGER = logging.getLogger(__name__)
 

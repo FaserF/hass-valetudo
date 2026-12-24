@@ -17,7 +17,12 @@ from .const import (
 )
 from .consumables import ValetudoConsumableManager
 from .custom_icons import async_setup_icons
-from .device_utils import is_valetudo_device, async_enrich_registry, iter_devices, setup_merge_maintenance
+from .device_utils import (
+    async_enrich_registry,
+    is_valetudo_device,
+    iter_devices,
+    setup_merge_maintenance,
+)
 from .services import async_setup_services
 
 _LOGGER = logging.getLogger(__name__)

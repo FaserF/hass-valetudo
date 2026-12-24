@@ -14,7 +14,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import CONF_ENTRY_TYPE, DOMAIN, ENTRY_TYPE_AUGMENTATIONS
-from .device_utils import is_valetudo_device, _do_valetudo_put, iter_devices
+from .device_utils import _do_valetudo_put, is_valetudo_device, iter_devices
 from .map_utils import extract_map_from_image
 
 _LOGGER = logging.getLogger(__name__)
