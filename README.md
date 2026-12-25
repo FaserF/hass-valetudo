@@ -8,7 +8,7 @@
 # hass-valetudo
 
 <!-- ha-marketplace:exclude-start -->
-[![CI](https://github.com/FaserF/hass-valetudo/actions/workflows/ci.yml/badge.svg)](https://github.com/FaserF/hass-valetudo/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/FaserF/hass-valetudo/ci.yml?label=CI&style=flat-square)](https://github.com/FaserF/hass-valetudo/actions/workflows/ci.yml)
 [![Downloads (Current release)](https://img.shields.io/github/downloads/FaserF/hass-valetudo/latest/valetudo.zip?label=Downloads%20(Current%20release)&style=flat-square)](https://github.com/FaserF/hass-valetudo/releases)
 [![GitHub Release](https://img.shields.io/github/v/release/FaserF/hass-valetudo?style=flat-square)](https://github.com/FaserF/hass-valetudo/releases)
 [![License](https://img.shields.io/github/license/FaserF/hass-valetudo.svg?style=flat-square)](LICENSE)
@@ -18,93 +18,73 @@
 
 ## 🧭 Quick Links
 
-| | | | |
-| :--- | :--- | :--- | :--- |
-| [📖 Repository](https://github.com/FaserF/hass-valetudo) | [✨ Features](#-features) | [📦 Installation](#-installation) | [🐛 Issues](https://github.com/FaserF/hass-valetudo/issues) |
-| [🏠 All HA Projects](https://fabiseitz.de/ha) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
+[📖 Repository](https://github.com/FaserF/hass-valetudo) · [✨ Features](#-features) · [📦 Installation](#-installation) · [🐛 Issues](https://github.com/FaserF/hass-valetudo/issues) · [🏠 All HA Projects](https://fabiseitz.de/ha) · [🤝 Contributing](#-contributing) · [❤️ Support](#-support-this-project) · [📄 License](#-license)
 <!-- readme:header-end -->
 
-<!-- readme:custom-start -->
-> [!IMPORTANT]
-> This is an **unofficial fork** of the [official Home Assistant Valetudo integration](https://github.com/Hypfer/hass-valetudo).
-> Since the original repository often does not accept new Pull Requests, this fork was created to implement and maintain additional features for the community. This fork will be updated from the source branch, except the README.
+<!-- readme:auto-start -->
 
-This `custom_component` provides enhanced functionality for using Valetudo-enabled vacuum robots within Home Assistant.
+## 🏗️ Architecture Overview
 
-## Features
+Standardized FaserF `ha-integration` repository. (`v2026.8.0-dev0`)
 
-### 🆕 Firmware Update Entity
+- **Type:** `ha-integration`
+- **Repository:** `https://github.com/FaserF/hass-valetudo`
+- **HA Domain:** `valetudo` (`local_push`)
+- **Detected CLI Flags:** 3 option(s)
 
-Native Home Assistant firmware update support!
+## 📋 Prerequisites
 
-- View currently installed Valetudo version.
-- Automatically check for the latest Valetudo releases from GitHub.
-- Trigger firmware updates directly from Home Assistant via Valetudo REST API (with live status & progress percentage feedback).
+- Home Assistant `2025.1.0+`
+- HACS / Home Assistant Marketplace (recommended) or manual copy
 
-### 🆕 MQTT Auto-Discovery
+## 🚀 Quickstart
 
-Easier setup with smart discovery!
+1. Install via **Home Assistant Marketplace (fka HACS)** or copy `custom_components/valetudo` into your HA `/config/custom_components/`.
+2. Restart Home Assistant.
+3. Go to **Settings → Devices & Services → Add Integration** and select **Valetudo**.
 
-- Automatically discover Valetudo robots on your network via MQTT.
-- Robust filtering ensures that only Valetudo devices are identified, avoiding false positives with other MQTT devices like OpenWrt.
+## ⚙️ Configuration
 
-### Icons
+| Key | Scope | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `privacy_accepted` | `config:privacy` | `string/auto` | I understand and accept this data processing |
+| `sentinel_issues_opt_in` | `config:privacy` | `string/auto` | Optional: Share redacted error & diagnostic reports via HA Sentinel |
+| `sentinel_analytics_opt_in` | `config:privacy` | `string/auto` | Optional: Share anonymous usage counters via HA Sentinel |
+| `enable_consumable_tracking` | `options:init` | `option` | Enable virtual consumable tracking |
+| `model_preset` | `options:init` | `option` | Robot model preset |
+| `water_tank_capacity_ml` | `options:init` | `option` | Water tank capacity (ml) |
+| `water_ml_per_m2_low` | `options:init` | `option` | Water flow rate - Low (ml/m²) |
+| `water_ml_per_m2_medium` | `options:init` | `option` | Water flow rate - Medium (ml/m²) |
+| `water_ml_per_m2_high` | `options:init` | `option` | Water flow rate - High (ml/m²) |
+| `dustbag_capacity_m2` | `options:init` | `option` | Dustbag / dustbin capacity (weighted m²) |
+| `has_auto_empty_dock` | `options:init` | `option` | Auto-empty base station dock |
+| `mop_pad_interval_m2` | `options:init` | `option` | Mop pad wash interval (m²) |
+| `water_low_threshold_pct` | `options:init` | `option` | Water low alert threshold (%) |
+| `dustbag_high_threshold_pct` | `options:init` | `option` | Dustbag full alert threshold (%) |
+| `auto_reset_water_on_refill` | `options:init` | `option` | Auto-reset water tank on detach & reattach |
+| `water_detach_reset_seconds` | `options:init` | `option` | Minimum detach duration for auto-reset (s) |
 
-<img alt="Logo" width="700" src="https://github.com/user-attachments/assets/00131949-896b-45f7-a994-5f8aa664713d" />
+## 🔌 Services & Endpoints
 
-### 🆕 Room Selection
+**Home Assistant Services:** `valetudo.calibrate_water`, `valetudo.clean_room`, `valetudo.extract_map_data`, `valetudo.reset_consumable`
 
-Select and clean specific rooms directly from Home Assistant.
+## 🔗 Automatic FaserF Ecosystem Connectors
 
-- Dynamic "Select" entity populated from Valetudo map data.
-- Built-in `valetudo.clean_room` service for easy automation (executed reliably via REST API).
-- Supports multiple iterations per room.
+| Connector | Protocol | Integration |
+| :--- | :--- | :--- |
+| **Home Assistant Supervisor / Core** | `native` | Standardized `faserf-ha-templates` / `faserf-addon-sdk` lifecycle & repairs |
 
-### 🆕 Advanced Augmentations (Optional)
+## 🛠️ Troubleshooting
 
-This integration provides extra sensors and controls for advanced users. **These are disabled by default** to keep your dashboard clean.
+- `cannot_connect`: Failed to connect. Please check host, network, or service availability.
+- `invalid_auth`: Invalid authentication credentials.
+- `invalid_url`: Invalid URL format.
+- `no_results`: No matching results found. Please adjust your search.
+- `privacy_required`: Please confirm the data processing notice to continue.
+- `timeout`: Connection timed out. Please try again.
+- `unknown`: Unexpected error occurred.
 
-- **Consumables**: Native sensors for Main Brush and Filter endurance.
-- **Extended Configuration**: Voice Volume slider and Carpet Boost switch (controlled via Valetudo REST API).
-- **Network Diagnostics**: Separate sensors for Wi-Fi SSID and Signal Strength.
-- **Improved Device Mapping**: Automatically normalizes and adds the robot's MAC address to the device registry for better network integration (e.g., with Fritz!Box or OpenWrt).
-
-<img alt="Logo" width="700" src="https://github.com/user-attachments/assets/a6379c49-4e53-43c0-b914-1f92bcb61f6e" />
-
-This can also for example be used together with <https://github.com/gjohansson-ST/response_as_sensor>
-
-As an example, to get a sensor housing the current robot position with that custom_integration, you'd be using a template like this:
-
-```text
-{% set ns = namespace(found=false, data={}) %}
-{% for entity in map_data.get('entities', []) %}
-  {% if entity.get('__class') == 'PointMapEntity' and entity.get('type') == 'robot_position' %}
-    {% set points = entity.get('points', []) %}
-    {% if points | length >= 2 %}
-      {% set angle = entity.get('metaData', {}).get('angle') %}
-      {% set ns.data = {
-        "type": "robot_position",
-        "x": points[0],
-        "y": points[1],
-        "angle": angle
-      } %}
-      {% set ns.found = true %}
-    {% endif %}
-  {% endif %}
-{% endfor %}
-{{ (ns.data | to_json | to_json) if ns.found else 'unknown' }}
-```
-
-That double `to_json` might not be needed in your use-case (e.g. a script or similar).
-It was just necessary to make `response_as_sensor` v1.0 happy.
-
-Depending on your need, you might also want to use the jinja template to transform this data to a different format (e.g. CSV).
-It doesn't have to be JSON. Refer to your local LLM for advice on that.
-
-Also, if you use `response_as_sensor` don't forget to set the `Response variable` to `map_data`. That's easy to miss.
-
-<!-- ha-marketplace:exclude-start -->
-<!-- readme:custom-end -->
+<!-- readme:auto-end -->
 
 <!-- readme:install-start -->
 <!-- ha-marketplace:exclude-start -->
@@ -113,7 +93,7 @@ Also, if you use `response_as_sensor` don't forget to set the `Response variable
 ### Home Assistant Marketplace (fka HACS) (Recommended)
 
 1. Open **Home Assistant Marketplace** (or **HACS**) in Home Assistant.
-2. Search for **wt-hass-valetudo** (or add `https://github.com/FaserF/hass-valetudo` as a custom repository).
+2. Search for **hass-valetudo** (or add `https://github.com/FaserF/hass-valetudo` as a custom repository).
 3. Download the integration and restart Home Assistant.
 4. Add the integration via **Settings → Devices & Services → Add Integration** (`valetudo`).
 
