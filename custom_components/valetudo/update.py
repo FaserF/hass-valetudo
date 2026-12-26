@@ -25,6 +25,7 @@ from .const import (
     VALETUDO_RELEASES_URL,
 )
 from .device_utils import is_valetudo_device, iter_devices
+from .self_update_base import async_setup_self_update
 from .update_base import (
     FaserFUpdateEntityMixin,
     GitHubReleaseCache,
@@ -44,6 +45,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the Valetudo update entities."""
+    await async_setup_self_update(hass, config_entry, async_add_entities)
     if config_entry.data.get(CONF_ENTRY_TYPE) != ENTRY_TYPE_AUGMENTATIONS:
         return
 
